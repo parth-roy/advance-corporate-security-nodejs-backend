@@ -30,6 +30,7 @@ import {
   documentsProtectedRouter,
   documentsPublicAccessRouter,
 } from "./admin/documents.route";
+import { quotationsAdminRouter } from "./admin/quotations.route";
 
 export const adminRouter = Router();
 
@@ -66,3 +67,4 @@ adminRouter.use("/vouchers", vouchersAdminRouter);
 adminRouter.use("/payslips", payslipsAdminRouter);
 adminRouter.use("/billing-rules", billingRulesAdminRouter);
 adminRouter.use("/invoices", billingAdminRouter);
+adminRouter.use("/quotations", quotationsAdminRouter);
