@@ -3,13 +3,16 @@ import mongoose from "mongoose";
 import { AdminSite } from "../../models/admin/AdminCore.model";
 import {
   AdminQuotation,
+  BREAKDOWN_ROW_STYLES,
+  BreakdownRowStyle,
+  IQuotationBreakdownRow,
   IQuotationRateRow,
   QUOTATION_STATUSES,
   QUOTATION_TYPES,
   QuotationStatus,
   QuotationType,
 } from "../../models/admin/AdminQuotation.model";
-import { buildMonthlyQuotationDocxBuffer } from "../../services/quotationDocx.service";
+import { buildQuotationDocxBuffer } from "../../services/quotationDocx.service";
 import {
   buildPaginationMeta,
   escapeRegex,
@@ -96,6 +99,41 @@ function sanitizeTerms(raw: unknown): string[] {
   return raw.map((t) => String(t ?? "").trim()).filter(Boolean).slice(0, 20);
 }
 
+function sanitizeRoleColumns(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((c) => String(c ?? "").trim().slice(0, 120))
+    .filter(Boolean)
+    .slice(0, 8);
+}
+
+function sanitizeBreakdownRows(raw: unknown): IQuotationBreakdownRow[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => {
+      const rec = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+      const particulars = String(rec.particulars || "").trim().slice(0, 200);
+      const rateOrSlab = String(rec.rateOrSlab ?? "").trim().slice(0, 140);
+      const amountText = String(rec.amountText ?? "").trim().slice(0, 80);
+      const values = Array.isArray(rec.values)
+        ? rec.values.map((v) => String(v ?? "").trim().slice(0, 80)).slice(0, 8)
+        : [];
+      const styleRaw = String(rec.rowStyle || "NORMAL").trim().toUpperCase();
+      const rowStyle: BreakdownRowStyle = (BREAKDOWN_ROW_STYLES as readonly string[]).includes(styleRaw)
+        ? (styleRaw as BreakdownRowStyle)
+        : "NORMAL";
+      return {
+        particulars,
+        rateOrSlab,
+        amountText,
+        values,
+        rowStyle,
+      };
+    })
+    .filter((r) => r.particulars.length > 0)
+    .slice(0, 40);
+}
+
 // ─── GET /api/admin/quotations/next-number ────────────────────
 quotationsAdminRouter.get(
   "/next-number",
@@ -117,9 +155,12 @@ quotationsAdminRouter.get("/", async (req: Request, res: Response, next: NextFun
     const { quotationType, status, search } = req.query;
     const { page, limit, skip } = parsePaginationParams(req.query, 25, 200);
     const filter: Record<string, any> = {};
+    const typeFilter: Record<string, any> = {};
 
     if (typeof quotationType === "string" && (QUOTATION_TYPES as readonly string[]).includes(quotationType.toUpperCase())) {
-      filter.quotationType = quotationType.toUpperCase();
+      const cleanType = quotationType.toUpperCase();
+      filter.quotationType = cleanType;
+      typeFilter.quotationType = cleanType;
     }
     if (typeof status === "string" && (QUOTATION_STATUSES as readonly string[]).includes(status.toUpperCase())) {
       filter.status = status.toUpperCase();
@@ -130,6 +171,7 @@ quotationsAdminRouter.get("/", async (req: Request, res: Response, next: NextFun
         { quotationNo: rx },
         { toName: rx },
         { siteName: rx },
+        { contactPerson: rx },
         { workType: rx },
         { mobile: rx },
         { email: rx },
@@ -140,6 +182,7 @@ quotationsAdminRouter.get("/", async (req: Request, res: Response, next: NextFun
       AdminQuotation.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
       AdminQuotation.countDocuments(filter),
       AdminQuotation.aggregate([
+        { $match: typeFilter },
         { $group: { _id: "$status", count: { $sum: 1 } } },
       ]),
     ]);
@@ -177,23 +220,40 @@ quotationsAdminRouter.post(
     try {
       const body = stripMetaFields(req.body);
       const qDate = String(body.quotationDate || todayIso()).trim();
-      const buffer = buildMonthlyQuotationDocxBuffer({
+      const qType = String(body.quotationType || "MONTHLY").trim().toUpperCase();
+      const roleColumns = sanitizeRoleColumns(body.roleColumns);
+      const breakdownRows = sanitizeBreakdownRows(body.breakdownRows);
+      const buffer = buildQuotationDocxBuffer(qType, {
         quotationNo: String(body.quotationNo || "ACS/QTN/WB/DRAFT").trim().toUpperCase(),
         dateLabel: String(body.dateLabel || formatDateLabel(qDate)).trim(),
         titleLine1: String(body.titleLine1 || "MANPOWER SUPPLY QUOTATION").trim(),
         titleLine2: String(body.titleLine2 || "QUOTATION").trim(),
-        servicesHeadline: String(body.servicesHeadline || "SECURITY GUARD  |  SECURITY SUPERVISOR").trim(),
+        servicesHeadline: String(
+          body.servicesHeadline ||
+            (qType === "SECURITY_GUARD"
+              ? "SECURITY GUARD | MANPOWER DEPLOYMENT"
+              : qType === "PER_DAY" && roleColumns.length > 0
+                ? roleColumns.map((c) => c.replace(/\s+/g, " ").toUpperCase()).join(" | ")
+                : "SECURITY GUARD  |  SECURITY SUPERVISOR")
+        ).trim(),
         toName: String(body.toName || "The Client").trim(),
-        siteName: String(body.siteName || "Client Site").trim(),
+        siteName: String(body.siteName || "").trim(),
         address: String(body.address || "").trim(),
+        contactPerson: String(body.contactPerson || "").trim(),
         mobile: String(body.mobile || "").trim(),
         email: String(body.email || "").trim(),
         workType: String(body.workType || "Security Guard / Security Supervisor").trim(),
         dutyBasis: String(body.dutyBasis || "12 hours/day | 30 days/month").trim(),
+        baseDuty: String(body.baseDuty || "").trim(),
         salutation: String(body.salutation || "Dear Sir / Madam,").trim(),
         introText: String(body.introText || "").trim(),
         rateItems: sanitizeRateItems(body.rateItems),
+        roleColumns,
+        breakdownRows,
         gstNote: String(body.gstNote || "Extra as applicable, as per Government rules.").trim(),
+        quotedDailyRateNote: String(body.quotedDailyRateNote || "").trim(),
+        monthlyBillingHeading: String(body.monthlyBillingHeading || "MONTHLY BILLING (26 DAYS):").trim(),
+        monthlyBillingNote: String(body.monthlyBillingNote || "").trim(),
         includedNote: String(body.includedNote || "Security compliance and service support as applicable.").trim(),
         terms: sanitizeTerms(body.terms),
         closingText: String(body.closingText || "We look forward to your confirmation.").trim(),
@@ -249,7 +309,7 @@ quotationsAdminRouter.get("/:id/docx", async (req: Request, res: Response, next:
       return;
     }
 
-    const buffer = buildMonthlyQuotationDocxBuffer({
+    const buffer = buildQuotationDocxBuffer(doc.quotationType, {
       quotationNo: doc.quotationNo,
       dateLabel: doc.dateLabel,
       titleLine1: doc.titleLine1,
@@ -258,14 +318,21 @@ quotationsAdminRouter.get("/:id/docx", async (req: Request, res: Response, next:
       toName: doc.toName,
       siteName: doc.siteName,
       address: doc.address,
+      contactPerson: doc.contactPerson,
       mobile: doc.mobile,
       email: doc.email,
       workType: doc.workType,
       dutyBasis: doc.dutyBasis,
+      baseDuty: doc.baseDuty,
       salutation: doc.salutation,
       introText: doc.introText,
       rateItems: doc.rateItems,
+      roleColumns: doc.roleColumns,
+      breakdownRows: doc.breakdownRows,
       gstNote: doc.gstNote,
+      quotedDailyRateNote: doc.quotedDailyRateNote,
+      monthlyBillingHeading: doc.monthlyBillingHeading,
+      monthlyBillingNote: doc.monthlyBillingNote,
       includedNote: doc.includedNote,
       terms: doc.terms,
       closingText: doc.closingText,
@@ -289,16 +356,38 @@ quotationsAdminRouter.get("/:id/docx", async (req: Request, res: Response, next:
 quotationsAdminRouter.post("/", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const body = stripMetaFields(req.body);
-    const toName = String(body.toName || "").trim();
-    const siteName = String(body.siteName || "").trim();
-    const rateItems = sanitizeRateItems(body.rateItems);
+    const typeRaw = String(body.quotationType || "MONTHLY").trim().toUpperCase();
+    const quotationType: QuotationType = (QUOTATION_TYPES as readonly string[]).includes(typeRaw)
+      ? (typeRaw as QuotationType)
+      : "MONTHLY";
 
-    if (!toName || !siteName) {
-      res.status(400).json({ success: false, message: "Required fields: toName and siteName" });
+    const toName = String(body.toName || "").trim();
+    const siteNameInput = String(body.siteName || "").trim();
+    const siteName =
+      siteNameInput ||
+      (quotationType === "SECURITY_GUARD" ? String(body.workType || "Security Guard").trim() : "");
+    const rateItems = sanitizeRateItems(body.rateItems);
+    const roleColumns = sanitizeRoleColumns(body.roleColumns);
+    const breakdownRows = sanitizeBreakdownRows(body.breakdownRows);
+
+    if (!toName) {
+      res.status(400).json({ success: false, message: "Required field: toName" });
       return;
     }
-    if (rateItems.length === 0) {
-      res.status(400).json({ success: false, message: "At least one commercial rate row is required." });
+    if (quotationType === "MONTHLY") {
+      if (!siteName) {
+        res.status(400).json({ success: false, message: "Required fields: toName and siteName" });
+        return;
+      }
+      if (rateItems.length === 0) {
+        res.status(400).json({ success: false, message: "At least one commercial rate row is required." });
+        return;
+      }
+    } else if (breakdownRows.length === 0 && rateItems.length === 0) {
+      res.status(400).json({
+        success: false,
+        message: "At least one cost breakdown row is required.",
+      });
       return;
     }
 
@@ -316,16 +405,21 @@ quotationsAdminRouter.post("/", async (req: Request, res: Response, next: NextFu
     const siteObj =
       typeof body.siteId === "string" && mongoose.Types.ObjectId.isValid(body.siteId)
         ? await AdminSite.findById(body.siteId).select("_id").lean()
-        : await AdminSite.findOne({ siteName: new RegExp(`^${escapeRegex(siteName)}$`, "i") }).select("_id").lean();
+        : siteName
+          ? await AdminSite.findOne({ siteName: new RegExp(`^${escapeRegex(siteName)}$`, "i") }).select("_id").lean()
+          : null;
 
-    const typeRaw = String(body.quotationType || "MONTHLY").trim().toUpperCase();
-    const quotationType: QuotationType = (QUOTATION_TYPES as readonly string[]).includes(typeRaw)
-      ? (typeRaw as QuotationType)
-      : "MONTHLY";
     const statusRaw = String(body.status || "DRAFT").trim().toUpperCase();
     const status: QuotationStatus = (QUOTATION_STATUSES as readonly string[]).includes(statusRaw)
       ? (statusRaw as QuotationStatus)
       : "DRAFT";
+
+    const defaultHeadline =
+      quotationType === "SECURITY_GUARD"
+        ? "SECURITY GUARD | MANPOWER DEPLOYMENT"
+        : quotationType === "PER_DAY" && roleColumns.length > 0
+          ? roleColumns.map((c) => c.replace(/\s+/g, " ").toUpperCase()).join(" | ")
+          : rateItems.map((r) => r.serviceName.toUpperCase()).join("  |  ") || "MANPOWER DEPLOYMENT";
 
     const created = await AdminQuotation.create({
       quotationType,
@@ -334,24 +428,29 @@ quotationsAdminRouter.post("/", async (req: Request, res: Response, next: NextFu
       dateLabel,
       titleLine1: String(body.titleLine1 || "MANPOWER SUPPLY QUOTATION").trim(),
       titleLine2: String(body.titleLine2 || "QUOTATION").trim(),
-      servicesHeadline: String(
-        body.servicesHeadline || rateItems.map((r) => r.serviceName.toUpperCase()).join("  |  ")
-      ).trim(),
+      servicesHeadline: String(body.servicesHeadline || defaultHeadline).trim(),
       toName,
       siteId: siteObj?._id ?? null,
       siteName,
       address: String(body.address || "").trim(),
+      contactPerson: String(body.contactPerson || "").trim(),
       mobile: String(body.mobile || "").trim(),
       email: String(body.email || "").trim().toLowerCase(),
-      workType: String(body.workType || rateItems.map((r) => r.serviceName).join(" / ")).trim(),
+      workType: String(body.workType || rateItems.map((r) => r.serviceName).join(" / ") || "Security Guard").trim(),
       dutyBasis: String(body.dutyBasis || "12 hours/day | 30 days/month").trim(),
+      baseDuty: String(body.baseDuty || "").trim(),
       salutation: String(body.salutation || "Dear Sir / Madam,").trim(),
       introText: String(
         body.introText ||
-          `Advance Corporate Security (ACS) is pleased to submit our quotation for manpower deployment at your ${siteName} site.`
+          `Advance Corporate Security (ACS) is pleased to submit our quotation for manpower deployment${siteName ? ` at your ${siteName} site` : ""}.`
       ).trim(),
       rateItems,
+      roleColumns,
+      breakdownRows,
       gstNote: String(body.gstNote || "Extra as applicable, as per Government rules.").trim(),
+      quotedDailyRateNote: String(body.quotedDailyRateNote || "").trim(),
+      monthlyBillingHeading: String(body.monthlyBillingHeading || "MONTHLY BILLING (26 DAYS):").trim(),
+      monthlyBillingNote: String(body.monthlyBillingNote || "").trim(),
       includedNote: String(
         body.includedNote || "Security compliance and service support as applicable."
       ).trim(),
@@ -367,7 +466,7 @@ quotationsAdminRouter.post("/", async (req: Request, res: Response, next: NextFu
 
     await logAdminActivity(
       "Quotation created",
-      `Quotation ${created.quotationNo} created for ${created.toName} (${created.siteName}).`,
+      `Quotation ${created.quotationNo} created for ${created.toName}${created.siteName ? ` (${created.siteName})` : ""}.`,
       "Billing"
     );
 
@@ -397,11 +496,18 @@ const updateQuotationHandler = async (
     const updates = stripMetaFields(req.body);
     if (updates.rateItems !== undefined) {
       const cleanedRates = sanitizeRateItems(updates.rateItems);
-      if (cleanedRates.length === 0) {
+      const qType = String(updates.quotationType || "").trim().toUpperCase();
+      if (qType === "MONTHLY" && cleanedRates.length === 0) {
         res.status(400).json({ success: false, message: "At least one valid commercial rate row is required." });
         return;
       }
       updates.rateItems = cleanedRates;
+    }
+    if (updates.roleColumns !== undefined) {
+      updates.roleColumns = sanitizeRoleColumns(updates.roleColumns);
+    }
+    if (updates.breakdownRows !== undefined) {
+      updates.breakdownRows = sanitizeBreakdownRows(updates.breakdownRows);
     }
     if (updates.terms !== undefined) {
       updates.terms = sanitizeTerms(updates.terms);

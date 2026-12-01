@@ -1,10 +1,13 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
-export const QUOTATION_TYPES = ["MONTHLY", "PER_PARTY"] as const;
+export const QUOTATION_TYPES = ["MONTHLY", "PER_DAY", "SECURITY_GUARD", "PER_PARTY"] as const;
 export type QuotationType = (typeof QUOTATION_TYPES)[number];
 
 export const QUOTATION_STATUSES = ["DRAFT", "SENT", "ACCEPTED", "REJECTED"] as const;
 export type QuotationStatus = (typeof QUOTATION_STATUSES)[number];
+
+export const BREAKDOWN_ROW_STYLES = ["NORMAL", "SUBTOTAL", "HIGHLIGHT", "GRAND_TOTAL"] as const;
+export type BreakdownRowStyle = (typeof BREAKDOWN_ROW_STYLES)[number];
 
 export interface IQuotationRateRow {
   serviceName: string;
@@ -13,6 +16,14 @@ export interface IQuotationRateRow {
   monthlyRateText: string;
   rateAmount?: number;
   rateUnit?: string;
+}
+
+export interface IQuotationBreakdownRow {
+  particulars: string;
+  rateOrSlab?: string;
+  amountText?: string;
+  values?: string[];
+  rowStyle?: BreakdownRowStyle;
 }
 
 export interface IAdminQuotation extends Document {
@@ -27,14 +38,21 @@ export interface IAdminQuotation extends Document {
   siteId?: mongoose.Types.ObjectId | null;
   siteName: string;
   address: string;
+  contactPerson: string;
   mobile: string;
   email: string;
   workType: string;
   dutyBasis: string;
+  baseDuty: string;
   salutation: string;
   introText: string;
   rateItems: IQuotationRateRow[];
+  roleColumns: string[];
+  breakdownRows: IQuotationBreakdownRow[];
   gstNote: string;
+  quotedDailyRateNote: string;
+  monthlyBillingHeading: string;
+  monthlyBillingNote: string;
   includedNote: string;
   terms: string[];
   closingText: string;
@@ -54,6 +72,21 @@ const QuotationRateRowSchema = new Schema<IQuotationRateRow>(
     monthlyRateText: { type: String, required: true, trim: true, maxlength: 160 },
     rateAmount: { type: Number, default: 0, min: 0 },
     rateUnit: { type: String, default: "per person/month", trim: true, maxlength: 80 },
+  },
+  { _id: false }
+);
+
+const QuotationBreakdownRowSchema = new Schema<IQuotationBreakdownRow>(
+  {
+    particulars: { type: String, required: true, trim: true, maxlength: 200 },
+    rateOrSlab: { type: String, default: "", trim: true, maxlength: 140 },
+    amountText: { type: String, default: "", trim: true, maxlength: 80 },
+    values: { type: [String], default: [] },
+    rowStyle: {
+      type: String,
+      enum: BREAKDOWN_ROW_STYLES,
+      default: "NORMAL",
+    },
   },
   { _id: false }
 );
@@ -92,21 +125,28 @@ const AdminQuotationSchema = new Schema<IAdminQuotation>(
       default: null,
       index: true,
     },
-    siteName: { type: String, required: true, trim: true, maxlength: 200, index: true },
+    siteName: { type: String, default: "", trim: true, maxlength: 200, index: true },
     address: { type: String, default: "", trim: true, maxlength: 500 },
+    contactPerson: { type: String, default: "", trim: true, maxlength: 160 },
     mobile: { type: String, default: "", trim: true, maxlength: 40 },
     email: { type: String, default: "", trim: true, lowercase: true, maxlength: 160 },
     workType: { type: String, default: "Security Guard / Security Supervisor", trim: true, maxlength: 240 },
     dutyBasis: { type: String, default: "12 hours/day | 30 days/month", trim: true, maxlength: 160 },
+    baseDuty: { type: String, default: "", trim: true, maxlength: 160 },
     salutation: { type: String, default: "Dear Sir / Madam,", trim: true, maxlength: 160 },
     introText: { type: String, default: "", trim: true, maxlength: 1000 },
     rateItems: { type: [QuotationRateRowSchema], default: [] },
+    roleColumns: { type: [String], default: [] },
+    breakdownRows: { type: [QuotationBreakdownRowSchema], default: [] },
     gstNote: {
       type: String,
       default: "Extra as applicable, as per Government rules.",
       trim: true,
       maxlength: 300,
     },
+    quotedDailyRateNote: { type: String, default: "", trim: true, maxlength: 500 },
+    monthlyBillingHeading: { type: String, default: "MONTHLY BILLING (26 DAYS):", trim: true, maxlength: 160 },
+    monthlyBillingNote: { type: String, default: "", trim: true, maxlength: 500 },
     includedNote: {
       type: String,
       default: "Security compliance and service support as applicable.",
