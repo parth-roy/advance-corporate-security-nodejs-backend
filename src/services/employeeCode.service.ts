@@ -20,6 +20,7 @@ export const STANDARD_DOCUMENT_KEYS = [
   "characterCertificate",
   "previousExperienceProof",
   "otherDocument",
+  "signature",
 ] as const;
 
 export const ACADEMIC_QUALIFICATION_KEYS = ["10th", "12th", "Graduation", "Masters"] as const;
@@ -166,20 +167,22 @@ export function sanitizeUploadedDoc(raw: unknown): IUploadedDocumentFile | undef
 
 export function sanitizePreviousEsiPf(
   raw: unknown
-): (IUploadedDocumentFile & { esiNumber?: string; pfNumber?: string }) | undefined {
+): (IUploadedDocumentFile & { esiNumber?: string; pfNumber?: string; remarks?: string }) | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const record = raw as Record<string, unknown>;
   const baseDoc = sanitizeUploadedDoc(record);
   const esiNumber = typeof record.esiNumber === "string" ? record.esiNumber.trim() : "";
   const pfNumber = typeof record.pfNumber === "string" ? record.pfNumber.trim() : "";
+  const remarks = typeof record.remarks === "string" ? record.remarks.trim().slice(0, 300) : "";
 
-  if (!baseDoc && !esiNumber && !pfNumber) return undefined;
+  if (!baseDoc && !esiNumber && !pfNumber && !remarks) return undefined;
 
-  const result: IUploadedDocumentFile & { esiNumber?: string; pfNumber?: string } = baseDoc
+  const result: IUploadedDocumentFile & { esiNumber?: string; pfNumber?: string; remarks?: string } = baseDoc
     ? { ...baseDoc }
     : { fileName: "", fileUrl: "" };
   if (esiNumber) result.esiNumber = esiNumber;
   if (pfNumber) result.pfNumber = pfNumber;
+  if (remarks) result.remarks = remarks;
   return result;
 }
 

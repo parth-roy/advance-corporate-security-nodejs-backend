@@ -30,9 +30,10 @@ export interface ICandidateDocuments {
   pcc?: IUploadedDocumentFile;
   mfc?: IUploadedDocumentFile;
   characterCertificate?: IUploadedDocumentFile;
-  previousEsiPf?: IUploadedDocumentFile & { esiNumber?: string; pfNumber?: string };
+  previousEsiPf?: IUploadedDocumentFile & { esiNumber?: string; pfNumber?: string; remarks?: string };
   previousExperienceProof?: IUploadedDocumentFile;
   otherDocument?: IUploadedDocumentFile;
+  signature?: IUploadedDocumentFile;
 }
 
 export const FamilyMemberSchema = new Schema<IFamilyMember>(
@@ -55,7 +56,7 @@ export const UploadedDocumentFileSchema = new Schema<IUploadedDocumentFile>(
 );
 
 export const PreviousEsiPfDocumentSchema = new Schema<
-  IUploadedDocumentFile & { esiNumber?: string; pfNumber?: string }
+  IUploadedDocumentFile & { esiNumber?: string; pfNumber?: string; remarks?: string }
 >(
   {
     fileName: { type: String, trim: true, default: "" },
@@ -64,6 +65,7 @@ export const PreviousEsiPfDocumentSchema = new Schema<
     uploadedAt: { type: String, trim: true },
     esiNumber: { type: String, trim: true, maxlength: 100 },
     pfNumber: { type: String, trim: true, maxlength: 100 },
+    remarks: { type: String, trim: true, maxlength: 300 },
   },
   { _id: false }
 );
@@ -92,6 +94,7 @@ export const CandidateDocumentsSchema = new Schema<ICandidateDocuments>(
     previousEsiPf: { type: PreviousEsiPfDocumentSchema },
     previousExperienceProof: { type: UploadedDocumentFileSchema },
     otherDocument: { type: UploadedDocumentFileSchema },
+    signature: { type: UploadedDocumentFileSchema },
   },
   { _id: false }
 );

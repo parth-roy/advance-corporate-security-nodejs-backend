@@ -203,7 +203,7 @@ recruitmentAdminRouter.post("/", async (req: Request, res: Response, next: NextF
       mobile,
       email = "",
       position,
-      location,
+      location = "",
       experience = "",
       applicationDate,
       status = "New",
@@ -214,10 +214,10 @@ recruitmentAdminRouter.post("/", async (req: Request, res: Response, next: NextF
       remarks = "",
     } = body;
 
-    if (!fullName || !mobile || !position || !location) {
+    if (!fullName || !mobile || !position) {
       res.status(400).json({
         success: false,
-        message: "Required fields: fullName, mobile, position, location",
+        message: "Required fields: fullName, mobile, position",
       });
       return;
     }
@@ -261,10 +261,14 @@ recruitmentAdminRouter.post("/", async (req: Request, res: Response, next: NextF
       body.identificationMarks,
     );
 
-    const resolvedSite = await resolveOrCreateSite({
-      siteId: typeof body.siteId === "string" ? body.siteId : null,
-      siteName: String(location).trim(),
-    });
+    const cleanLocation = String(location || "").trim();
+    const resolvedSite =
+      cleanLocation || (typeof body.siteId === "string" && mongoose.Types.ObjectId.isValid(body.siteId))
+        ? await resolveOrCreateSite({
+            siteId: typeof body.siteId === "string" ? body.siteId : null,
+            siteName: cleanLocation,
+          })
+        : null;
 
     const candidate = await AdminCandidate.create({
       ...body,
@@ -273,10 +277,11 @@ recruitmentAdminRouter.post("/", async (req: Request, res: Response, next: NextF
       fullName: String(fullName).trim(),
       mobile: cleanMobile,
       email: String(email).trim().toLowerCase(),
+      gender: String(body.gender || "").trim(),
       position: String(position).trim(),
       identificationMark,
       identificationMarks,
-      location: resolvedSite?.siteName || String(location).trim(),
+      location: resolvedSite?.siteName || cleanLocation,
       experience: String(experience).trim(),
       applicationDate: applicationDate ? String(applicationDate).trim() : todayIso(),
       status: status || "New",
@@ -285,6 +290,8 @@ recruitmentAdminRouter.post("/", async (req: Request, res: Response, next: NextF
       uanNumber: esiHolder === "Yes" ? String(uanNumber).trim() : "",
       familyMembers: sanitizeFamilyMembers(body.familyMembers),
       documents: sanitizeDocuments(body.documents),
+      termsAccepted: Boolean(body.termsAccepted),
+      termsAcceptedAt: body.termsAccepted ? String(body.termsAcceptedAt || todayIso()).trim() : "",
       resumeName: String(resumeName).trim(),
       remarks: String(remarks).trim(),
     });
@@ -379,13 +386,20 @@ const updateCandidateHandler = async (req: Request, res: Response, next: NextFun
     }
 
     if (updates.location !== undefined || updates.siteId !== undefined) {
-      const resolvedSite = await resolveOrCreateSite({
-        siteId: typeof updates.siteId === "string" ? updates.siteId : null,
-        siteName: typeof updates.location === "string" ? updates.location.trim() : undefined,
-      });
-      if (resolvedSite) {
-        updates.siteId = resolvedSite._id;
-        updates.location = resolvedSite.siteName;
+      const cleanLoc = typeof updates.location === "string" ? updates.location.trim() : "";
+      const hasSiteId = typeof updates.siteId === "string" && mongoose.Types.ObjectId.isValid(updates.siteId);
+      if (!cleanLoc && !hasSiteId) {
+        updates.siteId = null;
+        updates.location = "";
+      } else {
+        const resolvedSite = await resolveOrCreateSite({
+          siteId: hasSiteId ? String(updates.siteId) : null,
+          siteName: cleanLoc || undefined,
+        });
+        if (resolvedSite) {
+          updates.siteId = resolvedSite._id;
+          updates.location = resolvedSite.siteName;
+        }
       }
     }
 
@@ -508,6 +522,7 @@ recruitmentAdminRouter.post(
             dateOfBirth: candidate.dateOfBirth || "",
             permanentAddress: candidate.permanentAddress || "",
             presentAddress: candidate.presentAddress || "",
+            gender: candidate.gender || "",
             maritalStatus: candidate.maritalStatus || "",
             highestQualification: candidate.highestQualification || "",
             mobile: candidate.mobile,
@@ -535,6 +550,9 @@ recruitmentAdminRouter.post(
             nomineeName: candidate.nomineeName || "",
             familyMembers: candidate.familyMembers || [],
             documents: candidate.documents || {},
+            termsAccepted: Boolean(candidate.termsAccepted),
+            termsAcceptedAt: candidate.termsAcceptedAt || "",
+            applicantSignature: candidate.applicantSignature || "",
             remarks: String(body.remarks ?? candidate.remarks ?? "").trim(),
             status: "ACTIVE",
           }));

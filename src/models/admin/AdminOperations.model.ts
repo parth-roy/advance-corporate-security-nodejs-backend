@@ -29,6 +29,7 @@ export interface IAdminCandidate extends Document {
   dateOfBirth?: string;
   permanentAddress?: string;
   presentAddress?: string;
+  gender?: string;
   maritalStatus?: string;
   highestQualification?: string;
   mobile: string;
@@ -57,6 +58,8 @@ export interface IAdminCandidate extends Document {
   declarationAccepted?: boolean;
   declarationDate?: string;
   declarationPlace?: string;
+  termsAccepted?: boolean;
+  termsAcceptedAt?: string;
   applicantSignature?: string;
   resumeName: string;
   remarks: string;
@@ -80,6 +83,7 @@ const AdminCandidateSchema = new Schema<IAdminCandidate>(
     dateOfBirth: { type: String, trim: true },
     permanentAddress: { type: String, trim: true, maxlength: 1000 },
     presentAddress: { type: String, trim: true, maxlength: 1000 },
+    gender: { type: String, default: "", trim: true, maxlength: 50 },
     maritalStatus: { type: String, trim: true, maxlength: 50 },
     highestQualification: { type: String, trim: true, maxlength: 150 },
     mobile: { type: String, required: true, trim: true, maxlength: 30 },
@@ -90,7 +94,7 @@ const AdminCandidateSchema = new Schema<IAdminCandidate>(
     position: { type: String, required: true, trim: true, maxlength: 150 },
     identificationMark: { type: String, trim: true, maxlength: 1000 },
     identificationMarks: { type: [String], default: [] },
-    location: { type: String, required: true, trim: true, maxlength: 150 },
+    location: { type: String, default: "", trim: true, maxlength: 150 },
     experience: { type: String, default: "", trim: true },
     serviceCategory: { type: String, default: "", trim: true, maxlength: 100 },
     reference: { type: String, trim: true, maxlength: 250 },
@@ -113,6 +117,8 @@ const AdminCandidateSchema = new Schema<IAdminCandidate>(
     declarationAccepted: { type: Boolean, default: false },
     declarationDate: { type: String, trim: true },
     declarationPlace: { type: String, trim: true, maxlength: 150 },
+    termsAccepted: { type: Boolean, default: false },
+    termsAcceptedAt: { type: String, default: "", trim: true, maxlength: 40 },
     applicantSignature: { type: String, trim: true, maxlength: 200 },
     resumeName: { type: String, default: "", trim: true },
     remarks: { type: String, default: "", trim: true, maxlength: 2000 },

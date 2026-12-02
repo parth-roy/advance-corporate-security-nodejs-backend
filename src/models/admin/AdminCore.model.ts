@@ -141,6 +141,7 @@ export interface IAdminEmployee extends Document {
   dateOfBirth: string;
   permanentAddress: string;
   presentAddress: string;
+  gender: string;
   maritalStatus: string;
   highestQualification: string;
   mobile: string;
@@ -156,6 +157,9 @@ export interface IAdminEmployee extends Document {
   nomineeName: string;
   familyMembers: IFamilyMember[];
   documents: ICandidateDocuments;
+  termsAccepted: boolean;
+  termsAcceptedAt: string;
+  applicantSignature: string;
   remarks: string;
   status: EmployeeStatus;
   exitDate: string;
@@ -243,6 +247,7 @@ const AdminEmployeeSchema = new Schema<IAdminEmployee>(
     dateOfBirth: { type: String, default: "", trim: true, maxlength: 40 },
     permanentAddress: { type: String, default: "", trim: true, maxlength: 1000 },
     presentAddress: { type: String, default: "", trim: true, maxlength: 1000 },
+    gender: { type: String, default: "", trim: true, maxlength: 50 },
     maritalStatus: { type: String, default: "", trim: true, maxlength: 50 },
     highestQualification: { type: String, default: "", trim: true, maxlength: 150 },
     mobile: { type: String, default: "", trim: true, maxlength: 30, index: true },
@@ -295,6 +300,9 @@ const AdminEmployeeSchema = new Schema<IAdminEmployee>(
     nomineeName: { type: String, default: "", trim: true, maxlength: 200 },
     familyMembers: { type: [FamilyMemberSchema], default: [] },
     documents: { type: CandidateDocumentsSchema, default: {} },
+    termsAccepted: { type: Boolean, default: false },
+    termsAcceptedAt: { type: String, default: "", trim: true, maxlength: 40 },
+    applicantSignature: { type: String, default: "", trim: true, maxlength: 200 },
     remarks: { type: String, default: "", trim: true, maxlength: 2000 },
     status: {
       type: String,
