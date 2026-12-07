@@ -4,8 +4,14 @@ import PizZip from "pizzip";
 import {
   BreakdownRowStyle,
   IQuotationBreakdownRow,
+  IQuotationMetaField,
   IQuotationRateRow,
 } from "../models/admin/AdminQuotation.model";
+
+export const UNIVERSAL_HEAD_OFFICE_ADDRESS =
+  "Head Office: 29/23/A, Ghosh Para Road, Barrackpore, Kolkata - 700120";
+export const UNIVERSAL_HEAD_OFFICE_CONTACT =
+  "www.advancecorporatesecurity.com | advancecorporatesecurityj@gmail.com";
 
 export interface QuotationDocxInput {
   quotationNo: string;
@@ -22,6 +28,7 @@ export interface QuotationDocxInput {
   workType: string;
   dutyBasis: string;
   baseDuty?: string;
+  metaFields?: IQuotationMetaField[];
   salutation: string;
   introText: string;
   rateItems: IQuotationRateRow[];
@@ -105,6 +112,158 @@ function escXml(value: unknown): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
+}
+
+const UNIVERSAL_FOOTER_XML =
+  `<?xml version='1.0' encoding='UTF-8' standalone='yes'?>` +
+  `<w:ftr xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:mo="http://schemas.microsoft.com/office/mac/office/2008/main" xmlns:mv="urn:schemas-microsoft-com:mac:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" mc:Ignorable="w14 wp14">` +
+  `<w:p><w:pPr><w:pStyle w:val="Footer"/><w:spacing w:before="80" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/>` +
+  `<w:pBdr><w:top w:val="single" w:sz="6" w:space="4" w:color="D4DEE8"/></w:pBdr></w:pPr>` +
+  `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial"/><w:b w:val="0"/><w:i w:val="0"/><w:color w:val="5C6F82"/><w:sz w:val="16"/></w:rPr><w:t>${escXml(UNIVERSAL_HEAD_OFFICE_ADDRESS)}</w:t></w:r></w:p>` +
+  `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>` +
+  `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial"/><w:b w:val="0"/><w:i w:val="0"/><w:color w:val="5C6F82"/><w:sz w:val="16"/></w:rPr><w:t>${escXml(UNIVERSAL_HEAD_OFFICE_CONTACT)}</w:t></w:r></w:p>` +
+  `</w:ftr>`;
+
+/** Enlarges the embedded left ACS header logo by ~65% and widens the logo column proportionally. */
+function enlargeHeaderLogoXml(xml: string, isMonthly: boolean): string {
+  const fromLeftW = isMonthly ? "2520" : "2880";
+  const fromRightW = isMonthly ? "7718" : "7358";
+  const fromCx = isMonthly ? "1353312" : "1389888";
+  const fromCy = isMonthly ? "915476" : "927844";
+  const toCx = isMonthly ? "2232965" : "2293315";
+  const toCy = isMonthly ? "1510535" : "1530943";
+
+  return xml
+    .split(`<w:gridCol w:w="${fromLeftW}"/>`).join(`<w:gridCol w:w="3740"/>`)
+    .split(`<w:gridCol w:w="${fromRightW}"/>`).join(`<w:gridCol w:w="6498"/>`)
+    .split(`<w:tcW w:type="dxa" w:w="${fromLeftW}"/>`).join(`<w:tcW w:type="dxa" w:w="3740"/>`)
+    .split(`<w:tcW w:type="dxa" w:w="${fromRightW}"/>`).join(`<w:tcW w:type="dxa" w:w="6498"/>`)
+    .split(`cx="${fromCx}" cy="${fromCy}"`).join(`cx="${toCx}" cy="${toCy}"`);
+}
+
+function resolveDocxMetaFields(
+  kind: "MONTHLY" | "SECURITY_GUARD" | "PER_DAY",
+  input: QuotationDocxInput
+): IQuotationMetaField[] {
+  if (Array.isArray(input.metaFields) && input.metaFields.length > 0) {
+    return input.metaFields.filter(
+      (f) =>
+        f.enabled !== false &&
+        (String(f.label || "").trim().length > 0 || String(f.value || "").trim().length > 0)
+    );
+  }
+  if (kind === "SECURITY_GUARD") {
+    return [
+      { id: "quotationNo", label: "QUOTATION NO.", value: input.quotationNo, enabled: true },
+      { id: "dateLabel", label: "DATE", value: input.dateLabel, enabled: true },
+      { id: "toName", label: "TO", value: input.toName, enabled: true },
+      { id: "email", label: "EMAIL", value: input.email || input.mobile || input.siteName, enabled: true },
+      { id: "workType", label: "WORK TYPE", value: input.workType || "Security Guard", enabled: true },
+      { id: "dutyBasis", label: "DUTY BASIS", value: input.dutyBasis || "08 hours/day | 26 days/month", enabled: true },
+    ];
+  }
+  if (kind === "PER_DAY") {
+    return [
+      { id: "quotationNo", label: "QUOTATION NO.", value: input.quotationNo, enabled: true },
+      { id: "dateLabel", label: "DATE", value: input.dateLabel, enabled: true },
+      { id: "toName", label: "TO", value: input.toName, enabled: true },
+      { id: "siteName", label: "SITE", value: input.siteName || input.address, enabled: true },
+      { id: "contactPerson", label: "KIND ATTN.", value: input.contactPerson || "Authorized Signatory", enabled: true },
+      { id: "mobile", label: "MOBILE", value: input.mobile, enabled: true },
+      { id: "dutyBasis", label: "DUTY BASIS", value: input.dutyBasis || "Per day / per head", enabled: true },
+      { id: "baseDuty", label: "BASE DUTY", value: input.baseDuty || "12 Hrs / 26 Days", enabled: true },
+    ];
+  }
+  return [
+    { id: "quotationNo", label: "QUOTATION NO.", value: input.quotationNo, enabled: true },
+    { id: "dateLabel", label: "DATE", value: input.dateLabel, enabled: true },
+    { id: "toName", label: "TO", value: input.toName, enabled: true },
+    { id: "siteName", label: "SITE", value: input.siteName, enabled: true },
+    { id: "address", label: "ADDRESS", value: input.address, enabled: true, fullWidth: true },
+    { id: "mobile", label: "MOBILE", value: input.mobile, enabled: true },
+    { id: "email", label: "EMAIL", value: input.email, enabled: true },
+    { id: "workType", label: "WORK TYPE", value: input.workType, enabled: true },
+    { id: "dutyBasis", label: "DUTY BASIS", value: input.dutyBasis, enabled: true },
+  ];
+}
+
+function packDocxMetaRows(
+  fields: IQuotationMetaField[]
+): Array<
+  | { kind: "full"; field: IQuotationMetaField }
+  | { kind: "pair"; left: IQuotationMetaField; right: IQuotationMetaField }
+> {
+  const rows: Array<
+    | { kind: "full"; field: IQuotationMetaField }
+    | { kind: "pair"; left: IQuotationMetaField; right: IQuotationMetaField }
+  > = [];
+  let pending: IQuotationMetaField | null = null;
+  for (const field of fields) {
+    if (field.fullWidth) {
+      if (pending) {
+        rows.push({ kind: "full", field: pending });
+        pending = null;
+      }
+      rows.push({ kind: "full", field });
+    } else if (!pending) {
+      pending = field;
+    } else {
+      rows.push({ kind: "pair", left: pending, right: field });
+      pending = null;
+    }
+  }
+  if (pending) {
+    rows.push({ kind: "full", field: pending });
+  }
+  return rows;
+}
+
+function buildDynamicMetaTableXml(
+  kind: "MONTHLY" | "SECURITY_GUARD" | "PER_DAY",
+  input: QuotationDocxInput
+): string {
+  const fields = resolveDocxMetaFields(kind, input);
+  if (fields.length === 0) return "";
+  const packed = packDocxMetaRows(fields);
+  const isMonthly = kind === "MONTHLY";
+  const fontSz = kind === "PER_DAY" ? 17 : 18;
+  const fillEven = isMonthly ? "EAF1F7" : "EAF2F8";
+  const fillOdd = isMonthly ? "F4F7FA" : "F5F8FB";
+  const leftW = isMonthly ? 5112 : 5097;
+  const rightW = isMonthly ? 5126 : 5140;
+
+  const rowsXml = packed
+    .map((row, idx) => {
+      const fill = idx % 2 === 0 ? fillEven : fillOdd;
+      if (row.kind === "full") {
+        const label = String(row.field.label || "").trim();
+        const value = String(row.field.value || "");
+        const cellXml = isMonthly
+          ? buildInfoCellXml(label, value, fill, 10238, 2)
+          : buildCompactMetaCellXml(label, value, fill, 10237, fontSz, 2);
+        return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cellXml}</w:tr>`;
+      }
+      const lLabel = String(row.left.label || "").trim();
+      const lVal = String(row.left.value || "");
+      const rLabel = String(row.right.label || "").trim();
+      const rVal = String(row.right.value || "");
+      const leftXml = isMonthly
+        ? buildInfoCellXml(lLabel, lVal, fill, leftW)
+        : buildCompactMetaCellXml(lLabel, lVal, fill, leftW, fontSz);
+      const rightXml = isMonthly
+        ? buildInfoCellXml(rLabel, rVal, fill, rightW)
+        : buildCompactMetaCellXml(rLabel, rVal, fill, rightW, fontSz);
+      return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${leftXml}${rightXml}</w:tr>`;
+    })
+    .join("");
+
+  const borders = isMonthly ? "" : BREAKDOWN_TABLE_BORDERS;
+  return (
+    `<w:tbl><w:tblPr><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/>` +
+    `<w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/>${borders}</w:tblPr>` +
+    `<w:tblGrid><w:gridCol w:w="5119"/><w:gridCol w:w="5119"/></w:tblGrid>` +
+    `${rowsXml}</w:tbl>`
+  );
 }
 
 function buildInfoCellXml(label: string, value: string, fillHex: string, widthDxa: number, gridSpan = 1): string {
@@ -200,15 +359,7 @@ export function buildMonthlyQuotationDocxBuffer(input: QuotationDocxInput): Buff
     `<w:p><w:pPr><w:spacing w:before="0" w:after="60" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>` +
     `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:b/><w:i w:val="0"/><w:color w:val="C83B50"/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">${escXml(input.servicesHeadline || "SECURITY GUARD  |  SECURITY SUPERVISOR")}</w:t></w:r></w:p>`;
 
-  const clientInfoTableXml =
-    `<w:tbl><w:tblPr><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/></w:tblPr>` +
-    `<w:tblGrid><w:gridCol w:w="5119"/><w:gridCol w:w="5119"/></w:tblGrid>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildInfoCellXml("QUOTATION NO.", input.quotationNo, "EAF1F7", 5112)}${buildInfoCellXml("DATE", input.dateLabel, "EAF1F7", 5126)}</w:tr>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildInfoCellXml("TO", input.toName, "F4F7FA", 5112)}${buildInfoCellXml("SITE", input.siteName, "F4F7FA", 5126)}</w:tr>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildInfoCellXml("ADDRESS", input.address, "EAF1F7", 10238, 2)}</w:tr>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildInfoCellXml("MOBILE", input.mobile, "F4F7FA", 5112)}${buildInfoCellXml("EMAIL", input.email, "F4F7FA", 5126)}</w:tr>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildInfoCellXml("WORK TYPE", input.workType, "EAF1F7", 5112)}${buildInfoCellXml("DUTY BASIS", input.dutyBasis, "EAF1F7", 5126)}</w:tr>` +
-    `</w:tbl>`;
+  const clientInfoTableXml = buildDynamicMetaTableXml("MONTHLY", input);
 
   const introSectionXml =
     `<w:p><w:pPr><w:spacing w:before="140" w:after="40" w:line="240" w:lineRule="auto"/></w:pPr>` +
@@ -252,7 +403,7 @@ export function buildMonthlyQuotationDocxBuffer(input: QuotationDocxInput): Buff
     `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:b w:val="0"/><w:i w:val="0"/><w:color w:val="293B50"/><w:sz w:val="22"/></w:rPr><w:t>${escXml(input.signatoryLine || "Jai Gopal Roy | Proprietor / Authorized Signatory")}</w:t></w:r></w:p>`;
 
   const nextDocumentXml =
-    prefixUpToRedLine1 +
+    enlargeHeaderLogoXml(prefixUpToRedLine1, true) +
     titleBannerXml +
     redLine2 +
     clientInfoTableXml +
@@ -262,6 +413,12 @@ export function buildMonthlyQuotationDocxBuffer(input: QuotationDocxInput): Buff
     sectPrAndClose;
 
   zip.file("word/document.xml", nextDocumentXml);
+  zip.file("word/footer1.xml", UNIVERSAL_FOOTER_XML);
+  const headerXml = zip.file("word/header1.xml")?.asText();
+  if (headerXml) {
+    zip.file("word/header1.xml", enlargeHeaderLogoXml(headerXml, false));
+  }
+  zip.file("word/footer1.xml", UNIVERSAL_FOOTER_XML);
   return zip.generate({ type: "nodebuffer", compression: "DEFLATE" });
 }
 
@@ -322,10 +479,12 @@ function buildCompactMetaCellXml(
   value: string,
   fillHex: string,
   widthDxa: number,
-  fontSz = 18
+  fontSz = 18,
+  gridSpan = 1
 ): string {
+  const spanXml = gridSpan > 1 ? `<w:gridSpan w:val="${gridSpan}"/>` : "";
   return (
-    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="${widthDxa}"/><w:vAlign w:val="center"/>` +
+    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="${widthDxa}"/>${spanXml}<w:vAlign w:val="center"/>` +
     `<w:shd w:fill="${fillHex}" w:val="clear"/>` +
     `<w:tcMar><w:top w:w="78" w:type="dxa"/><w:start w:w="95" w:type="dxa"/><w:bottom w:w="78" w:type="dxa"/><w:end w:w="95" w:type="dxa"/></w:tcMar></w:tcPr>` +
     `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>` +
@@ -474,15 +633,7 @@ export function buildSecurityGuardQuotationDocxBuffer(input: QuotationDocxInput)
     input.servicesHeadline || "SECURITY GUARD | MANPOWER DEPLOYMENT"
   );
 
-  const metaTableXml =
-    `<w:tbl><w:tblPr><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/>` +
-    `<w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/>` +
-    `${BREAKDOWN_TABLE_BORDERS}</w:tblPr>` +
-    `<w:tblGrid><w:gridCol w:w="5119"/><w:gridCol w:w="5119"/></w:tblGrid>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildCompactMetaCellXml("QUOTATION NO.", input.quotationNo, "EAF2F8", 5097, 18)}${buildCompactMetaCellXml("DATE", input.dateLabel, "EAF2F8", 5140, 18)}</w:tr>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildCompactMetaCellXml("TO", input.toName, "F5F8FB", 5097, 18)}${buildCompactMetaCellXml("EMAIL", input.email || input.mobile || input.siteName, "F5F8FB", 5140, 18)}</w:tr>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildCompactMetaCellXml("WORK TYPE", input.workType || "Security Guard", "EAF2F8", 5097, 18)}${buildCompactMetaCellXml("DUTY BASIS", input.dutyBasis || "08 hours/day | 26 days/month", "EAF2F8", 5140, 18)}</w:tr>` +
-    `</w:tbl>`;
+  const metaTableXml = buildDynamicMetaTableXml("SECURITY_GUARD", input);
 
   const introXml =
     `<w:p><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="60" w:line="240" w:lineRule="auto"/></w:pPr>` +
@@ -542,6 +693,11 @@ export function buildSecurityGuardQuotationDocxBuffer(input: QuotationDocxInput)
     sectPrAndClose;
 
   zip.file("word/document.xml", nextDocXml);
+  const headerXml = zip.file("word/header1.xml")?.asText();
+  if (headerXml) {
+    zip.file("word/header1.xml", enlargeHeaderLogoXml(headerXml, false));
+  }
+  zip.file("word/footer1.xml", UNIVERSAL_FOOTER_XML);
   return zip.generate({ type: "nodebuffer", compression: "DEFLATE" });
 }
 
@@ -597,16 +753,7 @@ export function buildPerDayQuotationDocxBuffer(input: QuotationDocxInput): Buffe
     input.servicesHeadline || columns.map((c) => c.replace(/\s+/g, " ").toUpperCase()).join(" | ")
   );
 
-  const metaTableXml =
-    `<w:tbl><w:tblPr><w:tblW w:type="auto" w:w="0"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/>` +
-    `<w:tblLook w:firstColumn="1" w:firstRow="1" w:lastColumn="0" w:lastRow="0" w:noHBand="0" w:noVBand="1" w:val="04A0"/>` +
-    `${BREAKDOWN_TABLE_BORDERS}</w:tblPr>` +
-    `<w:tblGrid><w:gridCol w:w="5119"/><w:gridCol w:w="5119"/></w:tblGrid>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildCompactMetaCellXml("QUOTATION NO.", input.quotationNo, "EAF2F8", 5097, 17)}${buildCompactMetaCellXml("DATE", input.dateLabel, "EAF2F8", 5140, 17)}</w:tr>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildCompactMetaCellXml("TO", input.toName, "F5F8FB", 5097, 17)}${buildCompactMetaCellXml("SITE", input.siteName || input.address, "F5F8FB", 5140, 17)}</w:tr>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildCompactMetaCellXml("KIND ATTN.", input.contactPerson || "Authorized Signatory", "EAF2F8", 5097, 17)}${buildCompactMetaCellXml("MOBILE", input.mobile, "EAF2F8", 5140, 17)}</w:tr>` +
-    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${buildCompactMetaCellXml("DUTY BASIS", input.dutyBasis || "Per day / per head", "F5F8FB", 5097, 17)}${buildCompactMetaCellXml("BASE DUTY", input.baseDuty || "12 Hrs / 26 Days", "F5F8FB", 5140, 17)}</w:tr>` +
-    `</w:tbl>`;
+  const metaTableXml = buildDynamicMetaTableXml("PER_DAY", input);
 
   const introXml =
     `<w:p><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="80" w:line="240" w:lineRule="auto"/></w:pPr>` +
@@ -709,6 +856,11 @@ export function buildPerDayQuotationDocxBuffer(input: QuotationDocxInput): Buffe
     sectPrAndClose;
 
   zip.file("word/document.xml", nextDocXml);
+  const headerXml = zip.file("word/header1.xml")?.asText();
+  if (headerXml) {
+    zip.file("word/header1.xml", enlargeHeaderLogoXml(headerXml, false));
+  }
+  zip.file("word/footer1.xml", UNIVERSAL_FOOTER_XML);
   return zip.generate({ type: "nodebuffer", compression: "DEFLATE" });
 }
 

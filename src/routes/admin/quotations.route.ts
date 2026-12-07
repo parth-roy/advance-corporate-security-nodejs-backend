@@ -6,6 +6,7 @@ import {
   BREAKDOWN_ROW_STYLES,
   BreakdownRowStyle,
   IQuotationBreakdownRow,
+  IQuotationMetaField,
   IQuotationRateRow,
   QUOTATION_STATUSES,
   QUOTATION_TYPES,
@@ -97,6 +98,22 @@ function sanitizeRateItems(raw: unknown): IQuotationRateRow[] {
 function sanitizeTerms(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((t) => String(t ?? "").trim()).filter(Boolean).slice(0, 20);
+}
+
+function sanitizeQuotationMetaFields(raw: unknown): IQuotationMetaField[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item, idx) => {
+      const rec = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+      const id = String(rec.id || `field-${idx + 1}`).trim().slice(0, 80);
+      const label = String(rec.label ?? "").trim().slice(0, 80);
+      const value = String(rec.value ?? "").trim().slice(0, 320);
+      const enabled = rec.enabled !== false;
+      const fullWidth = Boolean(rec.fullWidth);
+      return { id, label, value, enabled, fullWidth };
+    })
+    .filter((f) => f.label.length > 0 || f.value.length > 0)
+    .slice(0, 30);
 }
 
 function sanitizeRoleColumns(raw: unknown): string[] {
@@ -245,6 +262,7 @@ quotationsAdminRouter.post(
         workType: String(body.workType || "Security Guard / Security Supervisor").trim(),
         dutyBasis: String(body.dutyBasis || "12 hours/day | 30 days/month").trim(),
         baseDuty: String(body.baseDuty || "").trim(),
+        metaFields: Array.isArray(body.metaFields) ? sanitizeQuotationMetaFields(body.metaFields) : undefined,
         salutation: String(body.salutation || "Dear Sir / Madam,").trim(),
         introText: String(body.introText || "").trim(),
         rateItems: sanitizeRateItems(body.rateItems),
@@ -324,6 +342,7 @@ quotationsAdminRouter.get("/:id/docx", async (req: Request, res: Response, next:
       workType: doc.workType,
       dutyBasis: doc.dutyBasis,
       baseDuty: doc.baseDuty,
+      metaFields: doc.metaFields,
       salutation: doc.salutation,
       introText: doc.introText,
       rateItems: doc.rateItems,
@@ -361,8 +380,18 @@ quotationsAdminRouter.post("/", async (req: Request, res: Response, next: NextFu
       ? (typeRaw as QuotationType)
       : "MONTHLY";
 
-    const toName = String(body.toName || "").trim();
+    const toNameInput = String(body.toName || "").trim();
+    const metaFields = Array.isArray(body.metaFields)
+      ? sanitizeQuotationMetaFields(body.metaFields)
+      : undefined;
+    const metaToVal = metaFields
+      ?.find((f) => f.enabled && /^(to|client|recipient)/i.test(f.label))
+      ?.value.trim();
+    const toName = toNameInput || metaToVal || "";
     const siteNameInput = String(body.siteName || "").trim();
+    const siteFieldEnabled = metaFields
+      ? metaFields.some((f) => f.id === "siteName" && f.enabled)
+      : true;
     const siteName =
       siteNameInput ||
       (quotationType === "SECURITY_GUARD" ? String(body.workType || "Security Guard").trim() : "");
@@ -375,7 +404,7 @@ quotationsAdminRouter.post("/", async (req: Request, res: Response, next: NextFu
       return;
     }
     if (quotationType === "MONTHLY") {
-      if (!siteName) {
+      if (siteFieldEnabled && !siteName && !metaFields) {
         res.status(400).json({ success: false, message: "Required fields: toName and siteName" });
         return;
       }
@@ -439,6 +468,7 @@ quotationsAdminRouter.post("/", async (req: Request, res: Response, next: NextFu
       workType: String(body.workType || rateItems.map((r) => r.serviceName).join(" / ") || "Security Guard").trim(),
       dutyBasis: String(body.dutyBasis || "12 hours/day | 30 days/month").trim(),
       baseDuty: String(body.baseDuty || "").trim(),
+      metaFields,
       salutation: String(body.salutation || "Dear Sir / Madam,").trim(),
       introText: String(
         body.introText ||
@@ -511,6 +541,9 @@ const updateQuotationHandler = async (
     }
     if (updates.terms !== undefined) {
       updates.terms = sanitizeTerms(updates.terms);
+    }
+    if (updates.metaFields !== undefined) {
+      updates.metaFields = sanitizeQuotationMetaFields(updates.metaFields);
     }
     if (updates.quotationNo !== undefined) {
       const cleanNo = String(updates.quotationNo || "").trim().toUpperCase();

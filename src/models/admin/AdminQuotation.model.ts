@@ -26,6 +26,14 @@ export interface IQuotationBreakdownRow {
   rowStyle?: BreakdownRowStyle;
 }
 
+export interface IQuotationMetaField {
+  id: string;
+  label: string;
+  value: string;
+  enabled: boolean;
+  fullWidth?: boolean;
+}
+
 export interface IAdminQuotation extends Document {
   quotationType: QuotationType;
   quotationNo: string;
@@ -47,6 +55,7 @@ export interface IAdminQuotation extends Document {
   salutation: string;
   introText: string;
   rateItems: IQuotationRateRow[];
+  metaFields?: IQuotationMetaField[];
   roleColumns: string[];
   breakdownRows: IQuotationBreakdownRow[];
   gstNote: string;
@@ -87,6 +96,17 @@ const QuotationBreakdownRowSchema = new Schema<IQuotationBreakdownRow>(
       enum: BREAKDOWN_ROW_STYLES,
       default: "NORMAL",
     },
+  },
+  { _id: false }
+);
+
+const QuotationMetaFieldSchema = new Schema<IQuotationMetaField>(
+  {
+    id: { type: String, required: true, trim: true, maxlength: 80 },
+    label: { type: String, default: "", trim: true, maxlength: 120 },
+    value: { type: String, default: "", trim: true, maxlength: 500 },
+    enabled: { type: Boolean, default: true },
+    fullWidth: { type: Boolean, default: false },
   },
   { _id: false }
 );
@@ -136,6 +156,7 @@ const AdminQuotationSchema = new Schema<IAdminQuotation>(
     salutation: { type: String, default: "Dear Sir / Madam,", trim: true, maxlength: 160 },
     introText: { type: String, default: "", trim: true, maxlength: 1000 },
     rateItems: { type: [QuotationRateRowSchema], default: [] },
+    metaFields: { type: [QuotationMetaFieldSchema], default: undefined },
     roleColumns: { type: [String], default: [] },
     breakdownRows: { type: [QuotationBreakdownRowSchema], default: [] },
     gstNote: {
