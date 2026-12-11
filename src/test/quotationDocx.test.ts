@@ -107,6 +107,8 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
     assert.ok(docXml.includes("Mr. Biswajit Mondal &amp; Co."));
     assert.ok(docXml.includes("Bonus @ 8.33%"));
     assert.ok(docXml.includes("34,890.00"));
+    assert.ok(docXml.includes(">COMMERCIAL RATE<"));
+    assert.ok(!docXml.includes("COST BREAKDOWN"));
     assert.ok(docXml.endsWith("</w:sectPr></w:body></w:document>"));
   });
 
@@ -156,6 +158,8 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
     assert.ok(docXml.includes("SECURITY GUARD"));
     assert.ok(docXml.includes("25,480"));
     assert.ok(docXml.includes("QUOTED DAILY RATE:"));
+    assert.ok(docXml.includes(">COMMERCIAL RATE<"));
+    assert.ok(!docXml.includes("COST BREAKDOWN"));
     assert.ok(docXml.endsWith("</w:sectPr></w:body></w:document>"));
   });
 

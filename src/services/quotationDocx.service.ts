@@ -641,7 +641,7 @@ export function buildSecurityGuardQuotationDocxBuffer(input: QuotationDocxInput)
     `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="250" w:lineRule="auto"/></w:pPr>` +
     `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial"/><w:b w:val="0"/><w:i w:val="0"/><w:color w:val="263A50"/><w:sz w:val="18"/></w:rPr><w:t>${escXml(input.introText)}</w:t></w:r></w:p>` +
     `<w:p><w:pPr><w:keepNext/><w:spacing w:before="140" w:after="120" w:line="240" w:lineRule="auto"/></w:pPr>` +
-    `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial"/><w:b/><w:i w:val="0"/><w:color w:val="2F6F98"/><w:sz w:val="24"/></w:rPr><w:t>COMMERCIAL RATE / COST BREAKDOWN</w:t></w:r></w:p>`;
+    `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial"/><w:b/><w:i w:val="0"/><w:color w:val="2F6F98"/><w:sz w:val="24"/></w:rPr><w:t>COMMERCIAL RATE</w:t></w:r></w:p>`;
 
   const tableRowsXml = rows
     .map((r) => {
@@ -761,7 +761,7 @@ export function buildPerDayQuotationDocxBuffer(input: QuotationDocxInput): Buffe
     `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="250" w:lineRule="auto"/></w:pPr>` +
     `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial"/><w:b w:val="0"/><w:i w:val="0"/><w:color w:val="263A50"/><w:sz w:val="18"/></w:rPr><w:t>${escXml(input.introText)}</w:t></w:r></w:p>` +
     `<w:p><w:pPr><w:keepNext/><w:spacing w:before="140" w:after="120" w:line="240" w:lineRule="auto"/></w:pPr>` +
-    `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial"/><w:b/><w:i w:val="0"/><w:color w:val="2F6F98"/><w:sz w:val="24"/></w:rPr><w:t>COMMERCIAL RATE / COST BREAKDOWN</w:t></w:r></w:p>`;
+    `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial"/><w:b/><w:i w:val="0"/><w:color w:val="2F6F98"/><w:sz w:val="24"/></w:rPr><w:t>COMMERCIAL RATE</w:t></w:r></w:p>`;
 
   const tableRowsXml = rows
     .map((r) => {
