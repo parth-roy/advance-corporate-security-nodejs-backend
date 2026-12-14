@@ -25,6 +25,28 @@ function generateClientId(organization?: string, email?: string): string {
   return `CLI-${base || "ACS"}-${hash}`;
 }
 
+// Parse numeric headcount or range strings (e.g. "11-50", "20–50 Technicians", "500+")
+// without producing NaN for Mongoose's Number schema field.
+function parseManpowerCount(raw: unknown): { count?: number; range?: string } {
+  if (raw === undefined || raw === null) return {};
+  const str = String(raw).trim();
+  if (!str) return {};
+
+  if (/^\d+$/.test(str)) {
+    const n = Number(str);
+    return Number.isFinite(n) && n >= 1 ? { count: n, range: str } : { range: str };
+  }
+
+  const tokens = str.match(/\d+/g);
+  if (tokens && tokens.length > 0) {
+    const upper = Number(tokens[tokens.length - 1]);
+    if (Number.isFinite(upper) && upper >= 1) {
+      return { count: upper, range: str };
+    }
+  }
+  return { range: str };
+}
+
 // ─── POST /api/inquiries (Enterprise Intake) ───────────────────
 inquiryRouter.post("/", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -82,7 +104,9 @@ inquiryRouter.post("/", async (req: Request, res: Response, next: NextFunction):
     const slaHours = isImmediate ? 4 : 24;
     const followUpDeadline = new Date(Date.now() + slaHours * 60 * 60 * 1000);
 
-    const recipientEmail = process.env.CONTACT_EMAIL || "advancedcorporatesecurityj@gmail.com";
+    const recipientEmail = process.env.CONTACT_EMAIL || "admin@advancecorporatesecurity.com";
+    const parsedManpower = parseManpowerCount(manpowerCount);
+    const hasRealEmail = email.trim().toLowerCase() !== "callback-only@advancecorporatesecurity.com";
 
     // ─── Save to MongoDB Atlas ───────────────────────────────
     const inquiry = new Inquiry({
@@ -100,7 +124,8 @@ inquiryRouter.post("/", async (req: Request, res: Response, next: NextFunction):
       numberOfPosts: numberOfPosts?.trim() || undefined,
       shiftCoverage: shiftCoverage?.trim() || undefined,
       startDate: startDate?.trim() || undefined,
-      manpowerCount: manpowerCount ? Number(manpowerCount) : undefined,
+      manpowerCount: parsedManpower.count,
+      headcountRange: parsedManpower.range,
       duration: duration?.trim() || undefined,
       message: message?.trim() || undefined,
       stage: "lead",
@@ -164,6 +189,7 @@ inquiryRouter.post("/", async (req: Request, res: Response, next: NextFunction):
         <tr><td style="padding:8px;border:1px solid #e5e7eb;background:#f8f9fa;font-weight:bold;">Site / Facility Type</td><td style="padding:8px;border:1px solid #e5e7eb;">${siteType || "—"}</td></tr>
         <tr><td style="padding:8px;border:1px solid #e5e7eb;background:#f8f9fa;font-weight:bold;">City / Location</td><td style="padding:8px;border:1px solid #e5e7eb;">${city || "—"}</td></tr>
         <tr><td style="padding:8px;border:1px solid #e5e7eb;background:#f8f9fa;font-weight:bold;">Number of Posts</td><td style="padding:8px;border:1px solid #e5e7eb;">${numberOfPosts || "—"}</td></tr>
+        <tr><td style="padding:8px;border:1px solid #e5e7eb;background:#f8f9fa;font-weight:bold;">Manpower Headcount</td><td style="padding:8px;border:1px solid #e5e7eb;">${parsedManpower.range || parsedManpower.count || "—"}</td></tr>
         <tr><td style="padding:8px;border:1px solid #e5e7eb;background:#f8f9fa;font-weight:bold;">Shift Coverage</td><td style="padding:8px;border:1px solid #e5e7eb;">${shiftCoverage || "—"}</td></tr>
         <tr><td style="padding:8px;border:1px solid #e5e7eb;background:#f8f9fa;font-weight:bold;">Target Start Date</td><td style="padding:8px;border:1px solid #e5e7eb;">${startDate || "—"}</td></tr>
         <tr><td style="padding:8px;border:1px solid #e5e7eb;background:#f8f9fa;font-weight:bold;">Message / Scope</td><td style="padding:8px;border:1px solid #e5e7eb;">${message?.replace(/\n/g, "<br>") || "—"}</td></tr>
@@ -187,7 +213,7 @@ inquiryRouter.post("/", async (req: Request, res: Response, next: NextFunction):
         siteType: siteType?.trim() || "",
         numberOfPosts: numberOfPosts?.trim() || "",
         shiftCoverage: shiftCoverage?.trim() || "",
-        manpowerCount: manpowerCount ? Number(manpowerCount) : undefined,
+        manpowerCount: parsedManpower.range || parsedManpower.count,
         startDate: startDate?.trim() || "",
         duration: duration?.trim() || "",
         message: message?.trim() || "",
@@ -201,11 +227,9 @@ inquiryRouter.post("/", async (req: Request, res: Response, next: NextFunction):
         to: recipientEmail,
         subject: `[ACS Enterprise Lead] ${effectiveLeadId} — ${organization || name} — ${city || "Location TBD"}`,
         html: adminHtml,
-        replyTo: email,
+        replyTo: hasRealEmail ? email : undefined,
       }),
-    ]).catch((bgErr) => {
-      console.error("[Inquiry Route] Background tasks error:", bgErr);
-    });
+    ]);
   } catch (err) {
     next(err);
   }

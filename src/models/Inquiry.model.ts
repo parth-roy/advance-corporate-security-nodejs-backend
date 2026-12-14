@@ -67,6 +67,7 @@ export interface IInquiry extends Document {
   shiftCoverage?: string;
   startDate?: string;
   manpowerCount?: number;
+  headcountRange?: string;
   duration?: string;
   message?: string;
 
@@ -135,6 +136,7 @@ const InquirySchema = new Schema<IInquiry>(
     shiftCoverage: { type: String, trim: true },
     startDate:     { type: String, trim: true },
     manpowerCount: { type: Number, min: 1 },
+    headcountRange: { type: String, trim: true, maxlength: 100 },
     duration:      { type: String, trim: true, maxlength: 100 },
     message:       { type: String, trim: true, maxlength: 5000 },
 

@@ -15,14 +15,32 @@ export interface MailOptions {
   replyTo?: string;
 }
 
+export function isSmtpConfigured(): boolean {
+  const user = (process.env.SMTP_USER || "").trim();
+  const pass = (process.env.SMTP_PASS || "").trim();
+  if (!user || !pass) return false;
+  if (pass.includes("your-16-char") || pass.includes("placeholder")) return false;
+  return true;
+}
+
 export async function sendMail(options: MailOptions): Promise<void> {
-  await transporter.sendMail({
-    from: `"Advance Corporate Security" <${process.env.SMTP_USER}>`,
-    to: options.to,
-    subject: options.subject,
-    html: options.html,
-    replyTo: options.replyTo,
-  });
+  if (!isSmtpConfigured()) {
+    console.warn(`[Mailer] Skipped email to ${options.to} (${options.subject}): SMTP_USER / SMTP_PASS not configured.`);
+    return;
+  }
+
+  try {
+    await transporter.sendMail({
+      from: `"Advance Corporate Security" <${process.env.SMTP_USER}>`,
+      to: options.to,
+      subject: options.subject,
+      html: options.html,
+      replyTo: options.replyTo,
+    });
+  } catch (err) {
+    console.error(`[Mailer] Failed to send email to ${options.to} (${options.subject}):`, err);
+    throw err;
+  }
 }
 
 /** Branded email template */

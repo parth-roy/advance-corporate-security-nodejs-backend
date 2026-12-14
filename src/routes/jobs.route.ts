@@ -93,7 +93,7 @@ jobsRouter.post("/", async (req: Request, res: Response, next: NextFunction): Pr
     });
 
     // Background Async Tasks (Google Sheet + Email)
-    const recipientEmail = process.env.CONTACT_EMAIL || "advancedcorporatesecurityj@gmail.com";
+    const recipientEmail = process.env.CONTACT_EMAIL || "admin@advancecorporatesecurity.com";
     const adminHtml = buildEmailHtml(
       "New Job Opening Posted",
       `
@@ -263,7 +263,7 @@ jobsRouter.post("/:id/apply", async (req: Request, res: Response, next: NextFunc
     });
 
     // Async tasks (Google Sheets + Admin notification email)
-    const recipientEmail = process.env.CONTACT_EMAIL || "advancedcorporatesecurityj@gmail.com";
+    const recipientEmail = process.env.CONTACT_EMAIL || "admin@advancecorporatesecurity.com";
     const adminHtml = buildEmailHtml(
       "New Job Application Received",
       `

@@ -56,7 +56,7 @@ contactRouter.post("/", async (req: Request, res: Response, next: NextFunction):
       return;
     }
 
-    const recipientEmail = process.env.CONTACT_EMAIL || "advancedcorporatesecurityj@gmail.com";
+    const recipientEmail = process.env.CONTACT_EMAIL || "admin@advancecorporatesecurity.com";
     const fullName = `${cleanFirst} ${cleanLast !== "—" ? cleanLast : ""}`.trim();
 
     // ─── 1. Save to MongoDB Atlas (Persistent Storage) ───────
@@ -95,7 +95,7 @@ contactRouter.post("/", async (req: Request, res: Response, next: NextFunction):
 
     // ─── 3. Background Async Operations (Emails + Google Sheet)
     // Run concurrently without blocking the client's HTTP response
-    Promise.allSettled([
+    const bgTasks: Promise<unknown>[] = [
       // A. Sync to Google Sheets
       appendToGoogleSheet({
         type: "contact",
@@ -132,33 +132,36 @@ contactRouter.post("/", async (req: Request, res: Response, next: NextFunction):
           </table>
           `
         ),
-        replyTo: cleanEmail,
+        replyTo: cleanEmail !== "callback-only@advancecorporatesecurity.com" ? cleanEmail : undefined,
       }),
+    ];
 
-      // C. User Auto-Confirmation Email
-      sendMail({
-        to: cleanEmail,
-        subject: "Thank you for contacting Advance Corporate Security",
-        html: buildEmailHtml(
-          `Thank you, ${cleanFirst}!`,
-          `
-          <p>Dear ${cleanFirst},</p>
-          <p>Thank you for contacting <strong>Advance Corporate Security</strong>. We have received your enquiry and our team will get back to you within <strong>24 hours</strong>.</p>
-          <p>Here is a summary of your submission:</p>
-          <ul style="color:#374151;line-height:1.8;">
-            <li><strong>Service Requested:</strong> ${service || "General Enquiry"}</li>
-            <li><strong>Location:</strong> ${city || "Not specified"}</li>
-            <li><strong>Your Phone:</strong> ${cleanPhone}</li>
-          </ul>
-          <p>For urgent matters, you can also reach us at:</p>
-          <p style="color:#c8993a;font-weight:bold;">${process.env.CONTACT_PHONE || "+91 93399 88999 / +91 79801 47044 / +91 94770 06681"}</p>
-          <p>Warm regards,<br><strong>Team ACS</strong><br><em>Advance Corporate Security</em></p>
-          `
-        ),
-      }),
-    ]).catch((bgErr) => {
-      console.error("[Contact Route] Background task error:", bgErr);
-    });
+    if (cleanEmail !== "callback-only@advancecorporatesecurity.com") {
+      bgTasks.push(
+        sendMail({
+          to: cleanEmail,
+          subject: "Thank you for contacting Advance Corporate Security",
+          html: buildEmailHtml(
+            `Thank you, ${cleanFirst}!`,
+            `
+            <p>Dear ${cleanFirst},</p>
+            <p>Thank you for contacting <strong>Advance Corporate Security</strong>. We have received your enquiry and our team will get back to you within <strong>24 hours</strong>.</p>
+            <p>Here is a summary of your submission:</p>
+            <ul style="color:#374151;line-height:1.8;">
+              <li><strong>Service Requested:</strong> ${service || "General Enquiry"}</li>
+              <li><strong>Location:</strong> ${city || "Not specified"}</li>
+              <li><strong>Your Phone:</strong> ${cleanPhone}</li>
+            </ul>
+            <p>For urgent matters, you can also reach us at:</p>
+            <p style="color:#c8993a;font-weight:bold;">${process.env.CONTACT_PHONE || "+91 93399 88999 / +91 79801 47044 / +91 94770 06681"}</p>
+            <p>Warm regards,<br><strong>Team ACS</strong><br><em>Advance Corporate Security</em></p>
+            `
+          ),
+        })
+      );
+    }
+
+    Promise.allSettled(bgTasks);
 
   } catch (err) {
     next(err);

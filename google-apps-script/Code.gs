@@ -174,6 +174,47 @@ function doPost(e) {
       sheetInquiry.appendRow(rowInquiry);
       formatLastRow(sheetInquiry);
 
+      // Mirror ITI / PM-SETU / Vendor Empanelment / Wage Index leads to dedicated tab
+      if ((data.funnelCategory || "").toLowerCase() === "iti_technical") {
+        var sheetIti = getOrCreateSheet(ss, "ITI Technical Leads", [
+          "Date & Time",
+          "Contact Name",
+          "Company / Organization",
+          "Phone / WhatsApp",
+          "Email Address",
+          "ITI Trade / Service",
+          "City & Industrial Zone",
+          "State",
+          "Headcount",
+          "Funnel / Magnet",
+          "Assigned Owner",
+          "Source",
+          "Landing URL",
+          "Inquiry ID",
+          "Requirements / Notes"
+        ]);
+        if (!isDuplicateRecord(sheetIti, inquiryId, data.email, data.phone)) {
+          sheetIti.appendRow([
+            timestamp,
+            data.contactName || data.name || "",
+            data.organization || "",
+            "'" + (data.phone || ""),
+            data.email || "",
+            data.itiTrade || data.service || "",
+            data.city || data.industrialZone || "",
+            data.state || "",
+            data.manpowerCount || "",
+            data.leadMagnet || data.formType || "",
+            data.assignedOwner || "",
+            data.source || "ITI pSEO Funnel",
+            data.landingUrl || "",
+            inquiryId,
+            data.message || ""
+          ]);
+          formatLastRow(sheetIti);
+        }
+      }
+
       return ContentService.createTextOutput(
         JSON.stringify({
           status: "success",
@@ -342,7 +383,7 @@ function doGet(e) {
       timestamp:
         Utilities.formatDate(new Date(), "Asia/Kolkata", "dd/MM/yyyy, hh:mm:ss a") + " IST",
       spreadsheetId: SPREADSHEET_ID,
-      supportedTabs: ["job applications", "Service Inquiries", "Contact Leads", "Posted Jobs"],
+      supportedTabs: ["job applications", "Service Inquiries", "ITI Technical Leads", "Contact Leads", "Posted Jobs"],
       message: "Webhook is live and ready to receive submissions."
     })
   ).setMimeType(ContentService.MimeType.JSON);
