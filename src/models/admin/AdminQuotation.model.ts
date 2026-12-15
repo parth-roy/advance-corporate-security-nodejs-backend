@@ -49,6 +49,8 @@ export interface IAdminQuotation extends Document {
   contactPerson: string;
   mobile: string;
   email: string;
+  headerMobile?: string;
+  headerEmail?: string;
   workType: string;
   dutyBasis: string;
   baseDuty: string;
@@ -150,6 +152,8 @@ const AdminQuotationSchema = new Schema<IAdminQuotation>(
     contactPerson: { type: String, default: "", trim: true, maxlength: 160 },
     mobile: { type: String, default: "", trim: true, maxlength: 40 },
     email: { type: String, default: "", trim: true, lowercase: true, maxlength: 160 },
+    headerMobile: { type: String, default: "9831250270 / 9339988999", trim: true, maxlength: 120 },
+    headerEmail: { type: String, default: "advancedcorporatesecurityj@gmail.com", trim: true, maxlength: 160 },
     workType: { type: String, default: "Security Guard / Security Supervisor", trim: true, maxlength: 240 },
     dutyBasis: { type: String, default: "12 hours/day | 30 days/month", trim: true, maxlength: 160 },
     baseDuty: { type: String, default: "", trim: true, maxlength: 160 },

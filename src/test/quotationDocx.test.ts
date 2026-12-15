@@ -20,6 +20,8 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
       address: "14, Ho Chi Minh Sarani, Behala, Kolkata - 700034",
       mobile: "9831000011",
       email: "contact@greenpark.in",
+      headerMobile: "9831250270 / 9339988999",
+      headerEmail: "customheader@acs.in",
       workType: "Security Guard / Supervisor",
       dutyBasis: "12 hours/day | 30 days/month",
       salutation: "Dear Mr. Munshi,",
@@ -58,7 +60,12 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
     assert.ok(Buffer.isBuffer(buffer) && buffer.length > 50000, "Valid .docx binary size");
     const zip = new PizZip(buffer);
     const docXml = zip.file("word/document.xml")?.asText() || "";
-    assert.ok(Boolean(zip.file("word/media/image1.png")), "Embedded ACS logo preserved");
+    assert.ok(Boolean(zip.file("word/media/lh-logo.png")), "Official letterhead ACS logo embedded");
+    assert.ok(Boolean(zip.file("word/media/lh-iaf.jpeg")), "IAF accreditation badge embedded");
+    assert.ok(Boolean(zip.file("word/media/lh-egac.png")), "EGAC accreditation badge embedded");
+    assert.ok(Boolean(zip.file("word/media/lh-ohsas.jpeg")), "OHSAS badge embedded");
+    assert.ok(docXml.includes("Branch Office: Port Blair lane"));
+    assert.ok(docXml.includes("E-mail: customheader@acs.in"));
     assert.ok(Boolean(zip.file("word/footer1.xml")), "Barrackpore Head Office footer preserved");
     assert.ok(docXml.includes("ACS/QTN/WB/2026-1130-01"));
     assert.ok(docXml.includes("A &amp; B Association"), "XML ampersand escaped properly");
@@ -109,6 +116,8 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
     assert.ok(docXml.includes("34,890.00"));
     assert.ok(docXml.includes(">COMMERCIAL RATE<"));
     assert.ok(!docXml.includes("COST BREAKDOWN"));
+    assert.ok(zip.file("word/header1.xml")?.asText().includes("ADVANCE CORPORATE SECURITY"));
+    assert.ok(zip.file("word/media/lh-logo.png"));
     assert.ok(docXml.endsWith("</w:sectPr></w:body></w:document>"));
   });
 
@@ -163,7 +172,7 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
     assert.ok(docXml.endsWith("</w:sectPr></w:body></w:document>"));
   });
 
-  it("enlarges left logo (+65%), applies bordered universal footer across all 3 versions, and toggles/adds dynamic metaFields", () => {
+  it("embeds official ACS letterhead with editable mobile/email, applies bordered universal footer across all 3 versions, and toggles/adds dynamic metaFields", () => {
     const monthlyBuf = buildMonthlyQuotationDocxBuffer({
       quotationNo: "ACS/QTN/WB/2026-1207-01",
       dateLabel: "7 December 2026",
@@ -175,6 +184,8 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
       address: "Custom Road, Kolkata",
       mobile: "9999999999",
       email: "client@example.com",
+      headerMobile: "9000011111",
+      headerEmail: "quotes@acsgov.in",
       workType: "Security Guard",
       dutyBasis: "12 hours/day",
       metaFields: [
@@ -198,8 +209,12 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
     const mZip = new PizZip(monthlyBuf);
     const mDoc = mZip.file("word/document.xml")?.asText() || "";
     const mFooter = mZip.file("word/footer1.xml")?.asText() || "";
-    assert.ok(mDoc.includes('cx="2232965" cy="1510535"'), "Monthly logo enlarged by 65%");
-    assert.ok(mDoc.includes('<w:gridCol w:w="3740"/>'), "Monthly logo column widened");
+    assert.ok(mDoc.includes("ADVANCE CORPORATE SECURITY"), "Monthly official letterhead heading present");
+    assert.ok(mDoc.includes("Mob No.: 9000011111"), "Monthly editable letterhead mobile rendered");
+    assert.ok(mDoc.includes("E-mail: quotes@acsgov.in"), "Monthly editable letterhead email rendered");
+    assert.ok(mDoc.includes("SECURITY SERVICES, MAN POWER &amp; CONSERVANCY SERVICES"), "Official service strip rendered");
+    assert.ok(Boolean(mZip.file("word/media/lh-logo.png")));
+    assert.ok(Boolean(mZip.file("word/media/lh-iaf.jpeg")));
     assert.ok(!mDoc.includes("Hidden Site"), "Disabled meta field omitted from docx");
     assert.ok(mDoc.includes("CLIENT GSTIN"), "Custom meta field rendered");
     assert.ok(mDoc.includes("19ABCDE1234F1Z5"));
@@ -220,6 +235,8 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
       address: "",
       mobile: "",
       email: "c2@example.com",
+      headerMobile: "9111122222",
+      headerEmail: "sg-desk@acs.in",
       workType: "Security Guard",
       dutyBasis: "8h",
       metaFields: [
@@ -242,7 +259,9 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
     const sgHeader = sgZip.file("word/header1.xml")?.asText() || "";
     const sgDoc = sgZip.file("word/document.xml")?.asText() || "";
     const sgFooter = sgZip.file("word/footer1.xml")?.asText() || "";
-    assert.ok(sgHeader.includes('cx="2293315" cy="1530943"'), "Security Guard header logo enlarged by 65%");
+    assert.ok(sgHeader.includes("Mob No.: 9111122222"), "SG editable letterhead mobile rendered");
+    assert.ok(sgHeader.includes("E-mail: sg-desk@acs.in"), "SG editable letterhead email rendered");
+    assert.ok(Boolean(sgZip.file("word/media/lh-ohsas.jpeg")));
     assert.ok(!sgDoc.includes("HiddenEmail"));
     assert.ok(sgDoc.includes("SHIFT CODE") && sgDoc.includes("DAY-01"));
     assert.ok(sgFooter.includes("<w:top w:val=\"single\""));
@@ -258,6 +277,8 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
       address: "",
       mobile: "",
       email: "",
+      headerMobile: "9333344444",
+      headerEmail: "pd-desk@acs.in",
       workType: "",
       dutyBasis: "Per day",
       metaFields: [
@@ -279,7 +300,9 @@ describe("Monthly Quotation .docx Exact Replica Generator", () => {
     const pdHeader = pdZip.file("word/header1.xml")?.asText() || "";
     const pdDoc = pdZip.file("word/document.xml")?.asText() || "";
     const pdFooter = pdZip.file("word/footer1.xml")?.asText() || "";
-    assert.ok(pdHeader.includes('cx="2293315" cy="1530943"'), "Per Day header logo enlarged by 65%");
+    assert.ok(pdHeader.includes("Mob No.: 9333344444"), "Per Day editable letterhead mobile rendered");
+    assert.ok(pdHeader.includes("E-mail: pd-desk@acs.in"), "Per Day editable letterhead email rendered");
+    assert.ok(Boolean(pdZip.file("word/media/lh-egac.png")));
     assert.ok(pdDoc.includes("PO REF") && pdDoc.includes("PO-7788"));
     assert.ok(pdFooter.includes("29/23/A, Ghosh Para Road"));
   });
