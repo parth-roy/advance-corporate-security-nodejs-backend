@@ -179,51 +179,57 @@ function buildOfficialLetterheadXml(
   const noBorders =
     `<w:tcBorders><w:top w:val="none" w:sz="0" w:color="auto"/><w:start w:val="none" w:sz="0" w:color="auto"/>` +
     `<w:bottom w:val="none" w:sz="0" w:color="auto"/><w:end w:val="none" w:sz="0" w:color="auto"/></w:tcBorders>`;
-  const tightMar = `<w:tcMar><w:top w:w="10" w:type="dxa"/><w:start w:w="20" w:type="dxa"/><w:bottom w:w="10" w:type="dxa"/><w:end w:w="20" w:type="dxa"/></w:tcMar>`;
+  const isoBoxBorders =
+    `<w:pBdr><w:top w:val="single" w:sz="4" w:space="2" w:color="C5CCD6"/><w:left w:val="single" w:sz="4" w:space="4" w:color="C5CCD6"/>` +
+    `<w:bottom w:val="single" w:sz="4" w:space="2" w:color="C5CCD6"/><w:right w:val="single" w:sz="4" w:space="4" w:color="C5CCD6"/></w:pBdr>`;
+  const tightMar = `<w:tcMar><w:top w:w="5" w:type="dxa"/><w:start w:w="15" w:type="dxa"/><w:bottom w:w="5" w:type="dxa"/><w:end w:w="15" w:type="dxa"/></w:tcMar>`;
 
   const addrLine = (text: string) =>
-    `<w:p><w:pPr><w:spacing w:before="0" w:after="10" w:line="230" w:lineRule="auto"/></w:pPr>` +
+    `<w:p><w:pPr><w:spacing w:before="0" w:after="6" w:line="225" w:lineRule="auto"/></w:pPr>` +
     `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:b w:val="0"/><w:i w:val="0"/><w:color w:val="000000"/><w:sz w:val="19"/></w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p>`;
 
   const titleXml =
-    `<w:p><w:pPr><w:spacing w:before="0" w:after="40" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>` +
-    `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:b/><w:i w:val="0"/><w:color w:val="E11D24"/><w:sz w:val="44"/><w:u w:val="single"/></w:rPr><w:t>ADVANCE CORPORATE SECURITY</w:t></w:r></w:p>`;
+    `<w:p><w:pPr><w:spacing w:before="0" w:after="20" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>` +
+    `<w:r><w:rPr><w:rFonts w:ascii="Arial Black" w:hAnsi="Arial Black"/><w:b/><w:i w:val="0"/><w:color w:val="FF0000"/><w:sz w:val="50"/><w:u w:val="single"/></w:rPr><w:t>ADVANCE CORPORATE SECURITY</w:t></w:r></w:p>`;
 
   const tableXml =
     `<w:tbl><w:tblPr><w:tblW w:type="dxa" w:w="10238"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/>` +
     `<w:tblBorders><w:top w:val="none" w:sz="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:color="auto"/><w:insideH w:val="none" w:sz="0" w:color="auto"/><w:insideV w:val="none" w:sz="0" w:color="auto"/></w:tblBorders></w:tblPr>` +
-    `<w:tblGrid><w:gridCol w:w="2950"/><w:gridCol w:w="4588"/><w:gridCol w:w="2700"/></w:tblGrid>` +
+    `<w:tblGrid><w:gridCol w:w="2450"/><w:gridCol w:w="4988"/><w:gridCol w:w="2800"/></w:tblGrid>` +
     `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2950"/>${noBorders}${tightMar}<w:vAlign w:val="center"/></w:tcPr>` +
-    `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="220" w:lineRule="auto"/><w:jc w:val="left"/></w:pPr>` +
-    buildInlineImageRunXml(rIds.logo, 101, "acs-lh-logo.png", 1737360, 685800) +
-    `</w:p></w:tc>` +
-    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4588"/>${noBorders}${tightMar}<w:vAlign w:val="top"/></w:tcPr>` +
+    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2450"/><w:vMerge w:val="restart"/>${noBorders}${tightMar}<w:vAlign w:val="center"/></w:tcPr>` +
+    `<w:p><w:pPr><w:spacing w:before="0" w:after="30" w:line="220" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>` +
+    buildInlineImageRunXml(rIds.logo, 101, "acs-lh-logo.png", 1600200, 631658) +
+    `</w:p>` +
+    `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="200" w:lineRule="auto"/><w:jc w:val="center"/>${isoBoxBorders}</w:pPr>` +
+    `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:b w:val="0"/><w:i w:val="0"/><w:color w:val="525E6E"/><w:sz w:val="16"/></w:rPr><w:t>ISO 9001: 2015 Certified</w:t></w:r></w:p>` +
+    `</w:tc>` +
+    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="7788"/><w:gridSpan w:val="2"/>${noBorders}${tightMar}<w:vAlign w:val="top"/></w:tcPr>` +
     addrLine("Head Office: 29/23/A, Ghosh Para Road, Barrackpore, Kolkata- 700120.") +
     addrLine("Branch Office: Port Blair lane, 1st Floor Port Plaza Building, Shanti Bazar") +
-    addrLine("Barrackpore, Kolkata-700120.") +
-    addrLine(`Tel: 033-2545-0270, Mob No.: ${headerMobile}`) +
     `</w:tc>` +
-    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2700"/><w:vMerge w:val="restart"/>${noBorders}${tightMar}<w:vAlign w:val="bottom"/></w:tcPr>` +
-    `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="220" w:lineRule="auto"/><w:jc w:val="right"/></w:pPr>` +
-    buildInlineImageRunXml(rIds.iaf, 102, "acs-lh-iaf.jpeg", 650000, 429780) +
-    `<w:r><w:t xml:space="preserve"> </w:t></w:r>` +
-    buildInlineImageRunXml(rIds.egac, 103, "acs-lh-egac.png", 440000, 447650) +
-    `<w:r><w:t xml:space="preserve"> </w:t></w:r>` +
-    buildInlineImageRunXml(rIds.ohsas, 104, "acs-lh-ohsas.jpeg", 460000, 442700) +
-    `</w:p></w:tc>` +
     `</w:tr>` +
     `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="7538"/><w:gridSpan w:val="2"/>${noBorders}${tightMar}<w:vAlign w:val="center"/></w:tcPr>` +
+    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2450"/><w:vMerge/>${noBorders}${tightMar}</w:tcPr>` +
+    `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="180" w:lineRule="auto"/></w:pPr></w:p></w:tc>` +
+    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4988"/>${noBorders}${tightMar}<w:vAlign w:val="bottom"/></w:tcPr>` +
+    addrLine("Barrackpore, Kolkata-700120.") +
+    addrLine(`Tel: 033-2545-0270, Mob No.: ${headerMobile}`) +
     addrLine(`E-mail: ${headerEmail}`) +
     `</w:tc>` +
-    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2700"/><w:vMerge/>${noBorders}${tightMar}</w:tcPr>` +
-    `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="200" w:lineRule="auto"/></w:pPr></w:p></w:tc>` +
+    `<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2800"/>${noBorders}${tightMar}<w:vAlign w:val="bottom"/></w:tcPr>` +
+    `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="220" w:lineRule="auto"/><w:jc w:val="right"/></w:pPr>` +
+    buildInlineImageRunXml(rIds.iaf, 102, "acs-lh-iaf.jpeg", 720000, 476054) +
+    `<w:r><w:t xml:space="preserve"> </w:t></w:r>` +
+    buildInlineImageRunXml(rIds.egac, 103, "acs-lh-egac.png", 470000, 478174) +
+    `<w:r><w:t xml:space="preserve"> </w:t></w:r>` +
+    buildInlineImageRunXml(rIds.ohsas, 104, "acs-lh-ohsas.jpeg", 520000, 500451) +
+    `</w:p></w:tc>` +
     `</w:tr>` +
     `</w:tbl>`;
 
   const serviceStripXml =
-    `<w:p><w:pPr><w:spacing w:before="40" w:after="100" w:line="220" w:lineRule="auto"/><w:jc w:val="center"/>` +
+    `<w:p><w:pPr><w:spacing w:before="30" w:after="90" w:line="220" w:lineRule="auto"/><w:jc w:val="center"/>` +
     `<w:pBdr><w:top w:val="single" w:sz="6" w:space="2" w:color="000000"/><w:bottom w:val="single" w:sz="6" w:space="2" w:color="000000"/></w:pBdr></w:pPr>` +
     `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:b/><w:i w:val="0"/><w:color w:val="000000"/><w:sz w:val="15"/></w:rPr>` +
     `<w:t>SECURITY SERVICES, MAN POWER &amp; CONSERVANCY SERVICES IN GOVT, SEMI-GOVT, INDUSTRIAL AND COMMERCIAL SECTOR</w:t></w:r></w:p>`;
