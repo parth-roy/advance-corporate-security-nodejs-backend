@@ -21,21 +21,34 @@ export async function connectDB(): Promise<void> {
     isConnected = true;
     console.log("✅ MongoDB connected:", mongoose.connection.host);
 
-    // Auto-seed active jobs if collection has no active jobs
+    // Retire legacy Kalyani / Ansh Furniture seed jobs and ensure active Sri City urgent jobs are synced
     try {
-      const activeCount = await Job.countDocuments({ status: "active" });
-      if (activeCount === 0) {
-        console.log("🌱 Database has no active jobs. Seeding Ansh Furniture LLP requirements...");
-        for (const jobData of ANSH_FURNITURE_JOBS) {
-          const { _id, ...rest } = jobData as any;
-          await Job.create({
-            ...rest,
-            createdAt: new Date(),
-            status: "active",
-          });
-        }
-        console.log("✅ Successfully seeded 11 requirements (22 vacancies) to MongoDB.");
+      await Job.updateMany(
+        {
+          status: "active",
+          $or: [
+            { locality: /Kalyani Industrial Growth Centre/i },
+            { description: /Ansh Furniture LLP/i },
+          ],
+        },
+        { $set: { status: "closed" } }
+      );
+
+      for (const jobData of ANSH_FURNITURE_JOBS) {
+        const { _id, ...rest } = jobData as any;
+        await Job.findOneAndUpdate(
+          { title: rest.title, city: rest.city },
+          {
+            $set: {
+              ...rest,
+              status: "active",
+              createdAt: new Date(),
+            },
+          },
+          { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
+        );
       }
+      console.log("✅ Synced active Sri City urgent vacancies in MongoDB.");
     } catch (seedErr) {
       console.warn("⚠️ Job auto-seed check skipped:", (seedErr as Error).message);
     }

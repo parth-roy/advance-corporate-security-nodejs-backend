@@ -15,21 +15,30 @@ async function seed() {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000 });
   console.log("✅ Connected to MongoDB Atlas:", mongoose.connection.host);
 
-  // 1. Remove old mock jobs if any
-  const deleteResult = await Job.deleteMany({
-    title: {
-      $in: [
-        "Commercial Security Supervisor",
-        "Armed Guard (Ex-Servicemen / CAPF)",
-        "Corporate Housekeeping Team Lead",
-        "Senior Security Supervisor",
-        "Armed Security Guard (Ex-Servicemen)",
+  // 1. Close/remove legacy mock & Kalyani Ansh Furniture jobs so only current urgent drives show
+  const deleteResult = await Job.updateMany(
+    {
+      $or: [
+        { locality: /Kalyani Industrial Growth Centre/i },
+        { description: /Ansh Furniture LLP/i },
+        {
+          title: {
+            $in: [
+              "Commercial Security Supervisor",
+              "Armed Guard (Ex-Servicemen / CAPF)",
+              "Corporate Housekeeping Team Lead",
+              "Senior Security Supervisor",
+              "Armed Security Guard (Ex-Servicemen)",
+            ],
+          },
+        },
       ],
     },
-  });
-  console.log(`Removed ${deleteResult.deletedCount} legacy mock jobs.`);
+    { $set: { status: "closed" } }
+  );
+  console.log(`Closed ${deleteResult.modifiedCount} legacy job postings.`);
 
-  // 2. Upsert each of the 11 Ansh Furniture jobs
+  // 2. Upsert active Sri City urgent jobs
   for (const jobData of ANSH_FURNITURE_JOBS) {
     const { _id, ...rest } = jobData as any;
     const upserted = await Job.findOneAndUpdate(
@@ -37,15 +46,8 @@ async function seed() {
       {
         $set: {
           ...rest,
-          salaryMin: 0,
-          salaryMax: 0,
-          isSalaryNegotiable: true,
-          salaryText: "To be discussed during the interview based on proven experience & machine expertise",
           createdAt: new Date(),
           status: "active",
-        },
-        $unset: {
-          salaryBreakdown: 1,
         },
       },
       { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
