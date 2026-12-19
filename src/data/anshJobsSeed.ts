@@ -1,7 +1,59 @@
 // src/data/anshJobsSeed.ts
-// Active Verified Urgent Hiring Requirements — Sri City Industrial Park (Andhra Pradesh)
+// Active Verified Urgent Hiring Requirements — Bengaluru (Karnataka) & Sri City (Andhra Pradesh)
 
 export const SRI_CITY_URGENT_JOBS = [
+  {
+    _id: "694500031310c89491566203",
+    title: "Loader/Unloader",
+    category: "Workforce Outsourcing & Manpower",
+    vacancy: "Urgent Hiring (Immediate Joining)",
+    jobType: "Full-time",
+    isContractual: false,
+    workLocationType: "Work from Office",
+    city: "Bengaluru",
+    locality: "Chandapura, Bangalore (Hosur Road / Bommasandra Corridor)",
+    salaryMin: 20000,
+    salaryMax: 25999,
+    isSalaryNegotiable: false,
+    salaryText: "₹20,000 - ₹25,999 / Month In-Hand",
+    hasIncentives: false,
+    incentivesText: "In-Hand Monthly Pay • On-Site Training + Statutory Coverage",
+    salaryBreakdown: {
+      basePay: 20000,
+      estimatedGross: 25999,
+    },
+    benefits: [
+      "In-Hand Salary ₹20,000 – ₹25,999 / Month",
+      "100% Free Joining (Zero Fees / Zero Deposit)",
+      "On-the-Job Safety & Equipment Training",
+      "Health & Safety Compliance at Site",
+      "PF & ESIC Statutory Coverage",
+    ],
+    shift: "Day",
+    workingDays: "6 Days Working (Full-Time On-Site)",
+    requiresDeposit: false,
+    gender: "Any",
+    qualification: "Below 10th • Min Age 18+ Yrs",
+    expMin: 0,
+    expMax: 0.5,
+    skills: [
+      "Load & Unload Construction Materials",
+      "Operate & Care for Construction Equipment & Machines",
+      "Assist Equipment Operators, Carpenters & Craft Workers",
+      "Site Preparation & Clearing Obstacles / Hazards",
+      "Site Clean-Up & Supervisor Coordination",
+    ],
+    assetsNeeded: [],
+    documentsRequired: [
+      "Aadhaar Card (Age Proof — 18+ Yrs)",
+      "Bank Passbook / Account Copy",
+      "2 Passport Size Color Photographs",
+    ],
+    description:
+      "We are looking for a Loader/Unloader to join our team at Advance Corporate Security (ACS) in Chandapura, Bangalore (Bengaluru). Your responsibility will be assisting contractors, operating heavy machinery, loading/unloading construction materials, and following all health and safety regulations at site. A strong work ethic and attention to detail are essential for this position. In-hand salary: ₹20,000 - ₹25,999 / month. Key responsibilities: Operate and care for construction equipment and machines; help equipment operators, carpenters and other skilled labor when necessary; prepare construction sites by cleaning obstacles and hazards; load/unload construction materials; follow instructions from supervisors and assist craft workers; attend on-the-job training when necessary and perform site clean-up. Minimum qualification: Below 10th, 0 - 0.5 years experience, minimum age 18+ years, strenuous physical tasks on-site. Call or WhatsApp +91 93314 88999.",
+    status: "active",
+    createdAt: new Date("2026-12-19T10:55:00.000Z"),
+  },
   {
     _id: "694400011310c89491566201",
     title: "Female Packing Workers (Direct Factory Hiring)",
