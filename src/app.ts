@@ -8,6 +8,7 @@ import { inquiryRouter } from "./routes/inquiry.route";
 import { whatsappRouter } from "./routes/whatsapp.route";
 import { jobsRouter } from "./routes/jobs.route";
 import { adminRouter } from "./routes/admin.route";
+import { talentRouter, talentInternalSyncRouter } from "./routes/talent.route";
 import { errorHandler } from "./middlewares/errorHandler";
 
 const app = express();
@@ -42,7 +43,16 @@ app.use(
 );
 
 // ─── Body Parsing ─────────────────────────────────────────────
-app.use(express.json({ limit: "10mb" }));
+app.use(
+  express.json({
+    limit: "10mb",
+    verify: (req: any, _res, buf) => {
+      if (req.originalUrl && req.originalUrl.startsWith("/api/internal/talent-sync")) {
+        req.rawBody = buf.toString("utf8");
+      }
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 // ─── Logging ──────────────────────────────────────────────────
@@ -71,6 +81,8 @@ app.use("/api/whatsapp-log", whatsappRouter);
 app.use("/api/whatsapp", whatsappRouter);
 app.use("/api/jobs", jobsRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/talent", talentRouter);
+app.use("/api/internal/talent-sync", talentInternalSyncRouter);
 
 // ─── 404 Handler ──────────────────────────────────────────────
 app.use((_req, res) => {

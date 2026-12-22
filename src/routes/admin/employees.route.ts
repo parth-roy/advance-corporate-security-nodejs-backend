@@ -25,6 +25,7 @@ import {
   stripMetaFields,
   todayIso,
 } from "./helpers";
+import { syncAdminEmployeeToTalent } from "../../services/talentSync.service";
 
 export const employeesAdminRouter = Router();
 
@@ -282,6 +283,8 @@ employeesAdminRouter.post("/", async (req: Request, res: Response, next: NextFun
       "Operations"
     );
 
+    syncAdminEmployeeToTalent(String(employee._id)).catch(() => {});
+
     res.status(201).json({
       success: true,
       message: "Employee created successfully",
@@ -389,6 +392,8 @@ const updateEmployeeHandler = async (req: Request, res: Response, next: NextFunc
       "Operations"
     );
 
+    syncAdminEmployeeToTalent(String(updated._id)).catch(() => {});
+
     res.json({
       success: true,
       message: "Employee updated successfully",
@@ -426,6 +431,7 @@ employeesAdminRouter.delete("/:id", async (req: Request, res: Response, next: Ne
         `${markedLeft.fullName} (${markedLeft.empCode}) marked as Left.`,
         "Operations"
       );
+      syncAdminEmployeeToTalent(String(markedLeft._id)).catch(() => {});
       res.json({
         success: true,
         message: "Employee marked as LEFT",
@@ -445,6 +451,7 @@ employeesAdminRouter.delete("/:id", async (req: Request, res: Response, next: Ne
       `${deleted.fullName} (${deleted.empCode}) deleted from directory.`,
       "Operations"
     );
+    syncAdminEmployeeToTalent(String(deleted._id), true).catch(() => {});
 
     res.json({
       success: true,
