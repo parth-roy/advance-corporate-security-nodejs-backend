@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { sendMail, buildEmailHtml } from "../utils/mailer";
 import { Inquiry, LIFECYCLE_STAGES, LifecycleStage } from "../models/Inquiry.model";
 import { appendToGoogleSheet } from "../utils/googleSheets";
+import { sendInstantWhatsAppAlert } from "../utils/whatsappNotify";
 
 export const inquiryRouter = Router();
 
@@ -197,8 +198,19 @@ inquiryRouter.post("/", async (req: Request, res: Response, next: NextFunction):
       `
     );
 
-    // ─── 3. Background Async Tasks (Google Sheet + Email) ───
+    // ─── 3. Background Async Tasks (WhatsApp Alert + Google Sheet + Email) ───
     Promise.allSettled([
+      sendInstantWhatsAppAlert({
+        leadId: effectiveLeadId,
+        source: (landing_url || landingUrl || "Enterprise Quote Form"),
+        name: name.trim(),
+        phone: phone.trim(),
+        organization: organization?.trim() || undefined,
+        service: service.trim(),
+        city: city?.trim() || undefined,
+        headcount: parsedManpower.range || (parsedManpower.count ? String(parsedManpower.count) : undefined),
+        message: message?.trim() || undefined,
+      }),
       appendToGoogleSheet({
         type: "inquiry",
         id: effectiveLeadId,
