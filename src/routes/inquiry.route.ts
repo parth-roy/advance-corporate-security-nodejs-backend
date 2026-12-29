@@ -4,6 +4,7 @@ import { sendMail, buildEmailHtml } from "../utils/mailer";
 import { Inquiry, LIFECYCLE_STAGES, LifecycleStage } from "../models/Inquiry.model";
 import { appendToGoogleSheet } from "../utils/googleSheets";
 import { sendInstantWhatsAppAlert } from "../utils/whatsappNotify";
+import { getContactPolicy } from "../utils/contactPolicy";
 
 export const inquiryRouter = Router();
 
@@ -131,9 +132,9 @@ inquiryRouter.post("/", async (req: Request, res: Response, next: NextFunction):
       message: message?.trim() || undefined,
       stage: "lead",
       status: "lead",
-      assignedOwner: assignedOwner?.trim() || "Debabrata Sen",
-      ownerDesk: ownerDesk?.trim() || "Eastern Industrial Operations Desk",
-      ownerEmail: ownerEmail?.trim() || "enterprise.east@advancecorporatesecurity.com",
+      assignedOwner: assignedOwner?.trim() || getContactPolicy(city).assignedOwner,
+      ownerDesk: ownerDesk?.trim() || getContactPolicy(city).ownerDesk,
+      ownerEmail: ownerEmail?.trim() || getContactPolicy(city).ownerEmail,
       slaTarget: slaTarget?.trim() || (isImmediate ? "Within 4 Hours (Priority Rapid Mobilisation SLA)" : "Within 24 Hours (Standard Enterprise SLA)"),
       followUpDeadline,
       isSlaBreached: false,

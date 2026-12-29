@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import { sendMail, buildEmailHtml } from "../utils/mailer";
 import { ContactSubmission } from "../models/ContactSubmission.model";
 import { appendToGoogleSheet } from "../utils/googleSheets";
+import { getContactPolicy } from "../utils/contactPolicy";
 
 export const contactRouter = Router();
 
@@ -137,6 +138,7 @@ contactRouter.post("/", async (req: Request, res: Response, next: NextFunction):
     ];
 
     if (cleanEmail !== "callback-only@advancecorporatesecurity.com") {
+      const contactPolicy = getContactPolicy(city);
       bgTasks.push(
         sendMail({
           to: cleanEmail,
@@ -153,7 +155,7 @@ contactRouter.post("/", async (req: Request, res: Response, next: NextFunction):
               <li><strong>Your Phone:</strong> ${cleanPhone}</li>
             </ul>
             <p>For urgent matters, you can also reach us at:</p>
-            <p style="color:#c8993a;font-weight:bold;">${process.env.CONTACT_PHONE || "+91 93399 88999 / +91 79801 47044 / +91 94770 06681"}</p>
+            <p style="color:#c8993a;font-weight:bold;">Call: ${contactPolicy.phoneDisplay} &nbsp;|&nbsp; WhatsApp: ${contactPolicy.whatsappPhone}</p>
             <p>Warm regards,<br><strong>Team ACS</strong><br><em>Advance Corporate Security</em></p>
             `
           ),

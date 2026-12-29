@@ -16,7 +16,8 @@ export interface WhatsAppAlertPayload {
   message?: string;
 }
 
-const DEFAULT_ALERT_TO = "919331488999";
+import { GLOBAL_WHATSAPP_DIGITS } from "./contactPolicy";
+const DEFAULT_ALERT_TO = GLOBAL_WHATSAPP_DIGITS;
 
 export async function sendInstantWhatsAppAlert(payload: WhatsAppAlertPayload): Promise<boolean> {
   const targetDigits = (process.env.ALERT_WHATSAPP_TO || DEFAULT_ALERT_TO).replace(/\D/g, "") || DEFAULT_ALERT_TO;

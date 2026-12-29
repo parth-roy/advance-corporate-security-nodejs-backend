@@ -9,6 +9,7 @@ import { whatsappRouter } from "./routes/whatsapp.route";
 import { jobsRouter } from "./routes/jobs.route";
 import { adminRouter } from "./routes/admin.route";
 import { talentRouter, talentInternalSyncRouter } from "./routes/talent.route";
+import { contactConfigRouter } from "./routes/contactConfig.route";
 import { errorHandler } from "./middlewares/errorHandler";
 
 const app = express();
@@ -75,6 +76,7 @@ app.get("/health", (_req, res) => {
 
 // ─── Routes ───────────────────────────────────────────────────
 app.use("/api/contact", contactRouter);
+app.use("/api/config", contactConfigRouter);
 app.use("/api/inquiry", inquiryRouter);
 app.use("/api/inquiries", inquiryRouter);
 app.use("/api/whatsapp-log", whatsappRouter);
