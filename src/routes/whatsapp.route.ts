@@ -30,6 +30,8 @@ whatsappRouter.post("/", async (req: Request, res: Response, next: NextFunction)
       supportOrg,
       city,
       source,
+      leadId: incomingLeadId,
+      clientRequestId,
     } = req.body;
 
     const cleanName = (name || fullName || "WhatsApp Visitor").trim();
@@ -40,7 +42,7 @@ whatsappRouter.post("/", async (req: Request, res: Response, next: NextFunction)
     const cleanHeadcount = String(headcount || guardsCount || manCount || "").trim();
     const cleanOrg = (organization || premises || supportOrg || "").trim();
     const cleanCity = (city || cleanLocation || "").trim();
-    const leadId = generateWaLeadId();
+    const leadId = String(incomingLeadId || clientRequestId || "").trim() || generateWaLeadId();
 
     const parsedDigits = cleanHeadcount.match(/\d+/g);
     const manpowerNum = parsedDigits ? Number(parsedDigits[parsedDigits.length - 1]) : undefined;
@@ -111,6 +113,7 @@ whatsappRouter.post("/", async (req: Request, res: Response, next: NextFunction)
         headcount: cleanHeadcount || undefined,
       }),
       appendWhatsAppMessage({
+        id: leadId,
         name: cleanName,
         phone: cleanPhone,
         intent: cleanIntent as any,

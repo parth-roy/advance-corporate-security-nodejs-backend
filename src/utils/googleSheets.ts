@@ -69,6 +69,7 @@ export interface GoogleSheetLeadPayload {
 }
 
 export interface WhatsAppMessagePayload {
+  id?: string;
   intent: "SECURITY" | "FACILITY" | "MANPOWER" | "SUPPORT" | string;
   name?: string;
   fullName?: string;
@@ -95,61 +96,11 @@ export async function appendToGoogleSheet(_payload: GoogleSheetLeadPayload): Pro
 }
 
 /**
- * Fire-and-forget: logs a WhatsApp modal interaction to the
- * "WhatsApp Messages" tab in the ACS-leads Google Sheet.
- * Never blocks — call without await and swallow errors.
+ * Google Sheets WhatsApp sync is handled exclusively by Next.js `/api/whatsapp-log`
+ * (src/lib/sheetsSync.ts) to prevent duplicate rows and duplicate phone alarms.
+ *
+ * DO NOT re-enable this function while Next.js dispatches to Google Sheets.
  */
-export async function appendWhatsAppMessage(payload: WhatsAppMessagePayload): Promise<boolean> {
-  const webhookUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim();
-
-  if (!webhookUrl || webhookUrl.includes("YOUR_APPS_SCRIPT_DEPLOYMENT_ID")) {
-    console.log("[GoogleSheets] Notice: GOOGLE_SHEETS_WEBHOOK_URL not set. Skipping WhatsApp log.");
-    return false;
-  }
-
-  const dataToSend = {
-    type: "whatsapp_message",
-    name: payload.name || payload.fullName || "",
-    phone: payload.phone || payload.contactNumber || "",
-    intent: payload.intent,
-    service: payload.service,
-    deploymentLocation: payload.deploymentLocation,
-    headcount: payload.headcount || "",
-    organization: payload.organization || "",
-    contactNumber: payload.phone || payload.contactNumber || "",
-    city: payload.city,
-    source: payload.source || "whatsapp_intent_modal",
-    submittedAt: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST",
-  };
-
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
-
-    const response = await fetch(webhookUrl, {
-      method: "POST",
-      redirect: "follow",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(dataToSend),
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      console.warn(`[GoogleSheets] WhatsApp log webhook status: ${response.status}`);
-      return false;
-    }
-
-    const text = await response.text();
-    console.log(`[GoogleSheets] ✅ WhatsApp message logged (${payload.intent}):`, text.slice(0, 80));
-    return true;
-  } catch (err: any) {
-    if (err.name === "AbortError") {
-      console.error("[GoogleSheets] ❌ WhatsApp log webhook timed out after 10s.");
-    } else {
-      console.error("[GoogleSheets] ❌ WhatsApp log error:", err?.message || err);
-    }
-    return false;
-  }
+export async function appendWhatsAppMessage(_payload: WhatsAppMessagePayload): Promise<boolean> {
+  return false;
 }
